@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "CommonJS", "strict": true,
+    "rootDir": "apps/desktop/src", "outDir": "dist",
+    "skipLibCheck": true, "noEmitOnError": true
+  },
+  "include": ["apps/desktop/src/main", "apps/desktop/src/preload"]
+}

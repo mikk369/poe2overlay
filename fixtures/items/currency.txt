@@ -1,0 +1,7 @@
+Item Class: Stackable Currency
+Rarity: Currency
+Example Orb
+--------
+Stack Size: 7/20
+--------
+Right click to use.

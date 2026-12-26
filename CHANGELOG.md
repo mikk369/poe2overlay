@@ -1,0 +1,22 @@
+# Facet changelog
+
+## Unreleased
+
+### Milestone 1 — Offline item inspection
+
+#### Added
+
+- A resizable, always-on-top Windows panel with tray controls and Escape to hide.
+- A configurable global inspection shortcut, defaulting to **Ctrl+Shift+I**. Facet saves the shortcut locally and keeps the previous binding if a replacement fails.
+- One clipboard read per inspection request and a manual paste option. Opening the panel leaves the clipboard unread.
+- An English item parser and inspector for rarity, name, base, class, item level, quality, sockets, stack size, modifiers and item states. Original text and unfamiliar lines remain available for review.
+- A fictional asking-price example available only through **Try example item**.
+- An Electron shell with a sandboxed preload bridge, a React and TypeScript interface built with Vite, and separate item model and parser packages.
+- Seven automated tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
+- [Development instructions](README.md) and [architecture, coding and GGG compliance guidelines](AGENTS.md).
+
+#### Known limitations
+
+- Imported items have no price estimates. Live market data and crafting analysis are outside this milestone.
+- Parser tests use synthetic samples. Unmarked modifiers and unfamiliar item formats may need manual review.
+- The full Electron build and [Windows acceptance checks](README.md#windows-acceptance-checks-still-required) remain unverified.

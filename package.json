@@ -1,0 +1,25 @@
+{
+  "name": "facet-inspector",
+  "private": true,
+  "version": "0.1.0",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "build": "tsc && tsc -p tsconfig.ui.json && vite build apps/desktop/src/renderer --base ./ --outDir ../../../../dist/ui --emptyOutDir",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "^42.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.3"
+  }
+}
+

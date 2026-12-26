@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { parseItem } from '../packages/item-parser/index.ts'
+import { shortcuts, validKey } from '../apps/desktop/src/main/shortcut.ts'
+
+const fixture = name => readFileSync(new URL('../fixtures/items/' + name + '.txt', import.meta.url), 'utf8')
+
+test('rare equipment keeps raw evidence and line-level annotations', () => {
+  const raw = fixture('example').replace(/\r?\n/g, '\r\n')
+  const item = parseItem(raw)
+  assert.equal(item.raw, raw)
+  assert.equal(item.category, 'Body Armours')
+  assert.equal(item.base, 'Iron Cuirass')
+  assert.equal(item.name, 'Azure Mantle')
+  assert.equal(item.level, 78)
+  assert.equal(item.quality, 15)
+  assert.equal(item.sockets, 'S S')
+  assert.deepEqual(item.states, ['Corrupted'])
+  assert.deepEqual(item.modifiers.map(m => m.values), [[12],[96],[31]])
+  assert.equal(item.modifiers[0].kind, 'implicit')
+  assert.equal(item.modifiers[1].kind, 'unclassified')
+})
+
+test('unknown patch fields remain visible', () => {
+  const item = parseItem(fixture('drift'))
+  assert.deepEqual(item.unknown, ['Item Level: uncertain', 'Resonance Matrix: violet'])
+  assert.equal(item.level, undefined)
+  assert.equal(item.modifiers[0].kind, 'rune')
+  assert.deepEqual(item.states, ['Sanctified'])
+})
+
+test('stack amount is separate from capacity', () => {
+  const item = parseItem(fixture('currency'))
+  assert.deepEqual(item.stack, {amount:7, capacity:20})
+  assert.equal(item.base, undefined)
+})
+
+test('multiline advanced modifiers retain source and signed decimals', () => {
+  const item = parseItem('Rarity: Magic\nFine Bow\n--------\n{ Prefix Modifier }\nAdds 3 to 7 Damage\n-1.5% Speed')
+  assert.deepEqual(item.modifiers.map(m => [m.kind,m.values]), [['prefix',[3,7]],['prefix',[-1.5]]])
+  assert.equal(item.base, undefined)
+})
+
+test('reject unrelated, oversize and multiple items', () => {
+  for (const raw of ['', 'password', 'Rarity: Rare\nName', 'x'.repeat(32769),
+    fixture('example') + '\n' + fixture('currency')]) assert.throws(() => parseItem(raw))
+})
+
+test('shortcut conflict and write failure preserve original binding', () => {
+  const live = new Set()
+  const keys = shortcuts(key => key !== 'Control+Alt+B' && !!live.add(key),
+    key => live.delete(key), key => { if (key.endsWith('C')) throw Error() })
+  const original = 'Control+Shift+I'
+  keys.change(original, false)
+  for (const key of [null, 'A', 'Control+Alt+B', 'Control+Alt+C']) {
+    assert.ok(keys.change(key).error)
+    assert.deepEqual([...live], [original])
+  }
+  assert.equal(validKey('Control+Alt+Delete'), false)
+  assert.equal(keys.change('Alt+Shift+D').active, true)
+  assert.deepEqual([...live], ['Alt+Shift+D'])
+})
+
+import { captureOnce } from '../apps/desktop/src/main/capture.ts'
+
+test('one read per explicit request, without retry on error or oversized text', () => {
+  let reads = 0
+  for (const value of ['item', 'x'.repeat(32769), null]) {
+    const result = captureOnce(() => {
+      reads++
+      if (value === null) throw Error()
+      return value
+    })
+    assert.equal(result, value === 'item' ? value : null)
+  }
+  assert.equal(reads, 3)
+})

@@ -1,0 +1,18 @@
+Item Class: Body Armours
+Rarity: Rare
+Azure Mantle
+Iron Cuirass
+--------
+Quality: +15% (augmented)
+Armour: 512
+--------
+Sockets: S S
+--------
+Item Level: 78
+--------
++12 to Strength (implicit)
+--------
++96 to maximum Life
++31% to Cold Resistance
+--------
+Corrupted

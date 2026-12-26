@@ -1,0 +1,81 @@
+import { captureOnce } from './capture'
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, Tray } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { shortcuts, validKey } from './shortcut'
+
+let tray: Tray
+let quitting = false
+if (!app.requestSingleInstanceLock()) app.quit()
+else app.whenReady().then(async () => {
+  const page = join(__dirname, '../ui/index.html')
+  const win = new BrowserWindow({
+    width: 430, height: 620, minWidth: 380, minHeight: 420,
+    show: false, frame: false, alwaysOnTop: true, backgroundColor: '#10171c',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false
+    }
+  })
+  const web = win.webContents
+  web.setWindowOpenHandler(() => ({ action: 'deny' }))
+  web.on('will-navigate', event => event.preventDefault())
+  web.session.setPermissionRequestHandler((_web, _permission, respond) => respond(false))
+  win.on('close', event => {
+    if (!quitting) {
+      event.preventDefault()
+      win.hide()
+    }
+  })
+  function show() {
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  }
+  function inspect() {
+    show()
+    const text = captureOnce(() => clipboard.readText())
+    web.send('item', text)
+  }
+
+  const file = join(app.getPath('userData'), 'shortcut.txt')
+  const keys = shortcuts(key => globalShortcut.register(key, inspect),
+    key => globalShortcut.unregister(key), key => writeFileSync(file, key))
+  let initial = keys.settings().key
+  try {
+    const saved = readFileSync(file, 'utf8')
+    if (validKey(saved)) initial = saved
+  } catch { /* First run uses the default. */ }
+
+  function trusted(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) {
+    if (event.sender !== web || event.senderFrame !== web.mainFrame ||
+        web.getURL() !== pathToFileURL(page).href) return false
+    return true
+  }
+  ipcMain.handle('settings', event => { if (!trusted(event)) throw Error('Invalid sender'); return keys.settings() })
+  ipcMain.handle('change', (event, key: unknown) => { if (!trusted(event)) throw Error('Invalid sender'); return keys.change(key) })
+  ipcMain.on('hide', event => { if (trusted(event)) win.hide() })
+  ipcMain.on('inspect', event => { if (trusted(event)) inspect() })
+
+  keys.change(initial, false)
+  await win.loadFile(page)
+  const pixels = Buffer.alloc(32 * 32 * 4)
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const distance = Math.abs(x - 16) + Math.abs(y - 16)
+    if (distance <= 15 && distance >= 6) pixels.writeUInt32LE(0xff74e1c0, (y * 32 + x) * 4)
+  }
+  tray = new Tray(nativeImage.createFromBitmap(pixels, { width: 32, height: 32 }))
+  tray.setToolTip('Facet â€¢ Item inspector')
+  tray.on('click', show)
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show inspector', click: show },
+    { label: 'Inspect clipboard', click: inspect },
+    { label: 'Hide', click: () => win.hide() },
+    { type: 'separator' }, { label: 'Quit Facet', click: () => app.quit() }
+  ]))
+  app.on('second-instance', show)
+  show()
+})
+app.on('before-quit', () => { quitting = true })
+app.on('will-quit', () => globalShortcut.unregisterAll())
