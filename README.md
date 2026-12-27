@@ -2,6 +2,30 @@
 
 Independent Windows 10/11 desktop companion. M1 implements offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
 
+## Quick start on Windows
+
+Open PowerShell in the project folder (the folder containing `package.json`). If you already built Facet, run
+
+```powershell
+npm.cmd start
+```
+
+For a fresh checkout, install Node.js 22.14+ with npm, then run these commands instead. If startup reports missing dependencies or a missing `dist/main/index.js`, use the same steps.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+### Try it without the game
+
+1. Select **Try example item**. Look for **Azure Mantle**, item level **78**, quality **15%** and **Corrupted**.
+2. Select **Price** to see a fictional example. Select **Clear** to return to the start.
+3. Open [the sample item](fixtures/items/example.txt) in a text editor. Press **Ctrl+A**, then **Ctrl+C**. In Facet, click **Inspect clipboard**. The same item should appear. This time **Price** should say **Live pricing unavailable**.
+4. With Facet focused, press **Esc** to hide it. Click its diamond icon in the Windows notification area to reopen it. Check hidden icons if needed. To exit completely, right-click the icon and choose **Quit Facet**.
+
+Ready to try a real item? Follow [Inspect an item](#inspect-an-item).
+
 ## Development
 
 Use Node.js 22.14+ and npm with access to the npm registry and Electron binary downloads. From the project root in PowerShell run
