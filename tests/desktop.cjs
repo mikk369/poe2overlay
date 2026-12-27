@@ -9,9 +9,14 @@ const { spawnSync, spawn } = require('node:child_process')
 if (!process.versions.electron) {
   const profile = mkdtempSync(join(tmpdir(), 'killroy-test-'))
   try {
-    const child = spawnSync(require('electron'), [__filename, profile], { stdio: 'inherit', timeout: 40000 })
-    if (child.error) throw child.error
-    process.exitCode = child.status ?? 1
+    for (const phase of ['initial', 'restart']) {
+      const child = spawnSync(require('electron'), [__filename, profile, phase], { stdio: 'inherit', timeout: 40000 })
+      if (child.error) throw child.error
+      if (child.status !== 0) {
+        process.exitCode = child.status ?? 1
+        break
+      }
+    }
   } finally {
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
   }
@@ -49,6 +54,30 @@ async function check(win) {
   assert.equal(await run('typeof require'), 'undefined')
   await click('Hotkey')
   await visible('Global inspection shortcut')
+  const { globalShortcut } = require('electron')
+  const saved = join(profile, 'shortcut.txt')
+  const settings = () => run('window.killroy.settings()')
+  const change = key => run('window.killroy.change(' + JSON.stringify(key) + ')')
+  if (process.argv[3] === 'restart') {
+    const key = readFileSync(saved, 'utf8')
+    assert.deepEqual(await settings(), { key, active: true })
+    assert.ok(globalShortcut.isRegistered(key))
+    assert.equal(reads, 0)
+    console.log('Shortcut restored after restart')
+    return
+  }
+  const initial = await settings()
+  const candidates = Array.from('QZJKUXBV', letter => 'Control+Alt+' + letter)
+  const occupied = candidates.find(key => globalShortcut.register(key, () => {}))
+  assert.ok(occupied)
+  assert.ok((await change(occupied)).error)
+  assert.deepEqual(await settings(), initial)
+  globalShortcut.unregister(occupied)
+  assert.deepEqual(await change(occupied), { key: occupied, active: true })
+  assert.equal(readFileSync(saved, 'utf8'), occupied)
+  assert.equal(globalShortcut.isRegistered(initial.key), false)
+  assert.ok((await change('Control+Alt+Delete')).error)
+  assert.equal(reads, 0)
   await click('Done')
   await click('Try example')
   await visible('Azure Mantle')

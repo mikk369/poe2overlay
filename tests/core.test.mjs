@@ -89,3 +89,21 @@ test('unsafe numbers and malformed stacks stay unknown', () => {
   assert.equal(item.quality, undefined)
   assert.deepEqual(parseItem(header + 'Stack Size: 1,000/2,000').stack, {amount:1000, capacity:2000})
 })
+
+import { mkdtempSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { saveShortcut } from '../apps/desktop/src/main/save-shortcut.ts'
+
+test('shortcut file replacement cleans up failed writes', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'killroy-save-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const file = join(dir, 'shortcut.txt')
+  saveShortcut(file, 'Control+Alt+B')
+  saveShortcut(file, 'Control+Alt+C')
+  assert.equal(readFileSync(file, 'utf8'), 'Control+Alt+C')
+  const blocked = join(dir, 'blocked')
+  mkdirSync(blocked)
+  assert.throws(() => saveShortcut(blocked, 'Control+Alt+D'))
+  assert.deepEqual(readdirSync(dir).sort(), ['blocked', 'shortcut.txt'])
+})

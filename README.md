@@ -60,11 +60,11 @@ Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Unmarked m
 
 ## Automated Windows checks
 
-After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It briefly attempts to register the default shortcut. The test removes its profile after exit.
+After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It tests shortcut conflicts, replacement and recovery after restart using the default shortcut and a temporary Ctrl+Alt combination. The test removes its profile after exit.
 
 ## Windows acceptance checks still required
 
 - Verify tray show/hide/quit, physical Esc, focus return and shortcut release on exit.
-- Test shortcut persistence after restart and conflict with an occupied combination. Confirm launch, show and settings never import clipboard text.
+- Check physical hotkey activation and conflicts with a shortcut owned by another application.
 - Compare clipboard and paste with real English samples. Check malformed text, Clear, unknown fields and demo-only prices.
 - Check resize, multi-monitor positioning, DPI scaling and always-on-top behavior over borderless and windowed PoE2. Exclusive fullscreen is unverified.

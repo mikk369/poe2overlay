@@ -1,6 +1,7 @@
 import { captureOnce } from './capture'
 import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, Tray } from 'electron'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { saveShortcut } from './save-shortcut'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { shortcuts, validKey } from './shortcut'
@@ -41,7 +42,7 @@ else app.whenReady().then(async () => {
 
   const file = join(app.getPath('userData'), 'shortcut.txt')
   const keys = shortcuts(key => globalShortcut.register(key, inspect),
-    key => globalShortcut.unregister(key), key => writeFileSync(file, key))
+    key => globalShortcut.unregister(key), key => saveShortcut(file, key))
   let initial = keys.settings().key
   try {
     const saved = readFileSync(file, 'utf8')
