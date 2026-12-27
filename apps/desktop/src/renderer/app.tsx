@@ -6,7 +6,7 @@ import { Market, market } from './market'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Bridge, Shortcut } from '../bridge'
-import type { Item } from '../../../../packages/item-model'
+import type { Item, ModifierLine } from '../../../../packages/item-model'
 import { parseItem } from '../../../../packages/item-parser'
 import { demoProvider } from '../../../../packages/mock-provider'
 import './style.css'
@@ -33,6 +33,24 @@ function Settings({ current, update }: { current: Shortcut, update: (result: Sho
   </section>
 }
 
+function Modifiers({ lines }: { lines: ModifierLine[] }) {
+  const groups: ModifierLine[][] = []
+  for (const line of lines) {
+    const previous = groups.at(-1)
+    if (previous && line.header && previous[0].header === line.header) previous.push(line)
+    else groups.push([line])
+  }
+  return <>
+    <h2>Modifiers</h2>
+    {groups.map((group, i) => <div className="mod" key={i}>
+      {group[0].header
+        ? <div className="mod-header">{group[0].header.text}</div>
+        : <small>{group[0].kind}</small>}
+      {group.map((line, j) => <div key={j}>{line.text}</div>)}
+    </div>)}
+  </>
+}
+
 function Details({ item }: { item: Item }) {
   const fields = [
     ['Item level', item.level], ['Quality', item.quality !== undefined ? item.quality + '%' : undefined],
@@ -42,8 +60,7 @@ function Details({ item }: { item: Item }) {
     <div className="stats">{fields.map(([label, value]) => value != null &&
       <div key={label}>{label}<strong>{value}</strong></div>)}</div>
     {item.properties.map((line,i) => <div key={i}>{line}</div>)}
-    {item.modifiers.length > 0 && <h2>Modifiers</h2>}
-    {item.modifiers.map((mod,i) => <div className="mod" key={i}><small>{mod.kind}</small>{mod.text}</div>)}
+    {item.modifiers.length > 0 && <Modifiers lines={item.modifiers}/>}
     {item.unknown.length > 0 && <section><h2>Unrecognized · review manually</h2>
       {item.unknown.map((line,i) => <div key={i}>{line}</div>)}</section>}
     <details><summary>Original text</summary><pre>{item.raw}</pre></details>

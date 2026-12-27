@@ -1,0 +1,16 @@
+Item Class: Bows
+Rarity: Rare
+Amber String
+Practice Bow
+--------
+Physical Damage: 12-36
+--------
+Item Level: 58
+--------
+{ Prefix Modifier "Cinders" (Tier: 3) }
+Adds 4(3-5) to 12(10-15) Fire Damage
++1,250 to Accuracy Rating
+{ Suffix Modifier "of Winter" }
+-1.5(-2.5--1.0)% to Cold Resistance
+--------
++8 to Dexterity (rune)

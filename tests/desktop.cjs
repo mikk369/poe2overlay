@@ -60,6 +60,7 @@ async function check(win) {
   assert.ok(win.getTitle().startsWith('killroy'))
   assert.ok(await run('document.querySelector("header b").textContent.includes("killroy")'))
   assert.equal(BrowserWindow.getAllWindows().length, 1)
+  await until(() => win.isVisible(), 'initial panel')
   assert.equal(win.isAlwaysOnTop(), true)
   assert.equal(await run('typeof require'), 'undefined')
   await click('Hotkey')
@@ -72,6 +73,8 @@ async function check(win) {
     const key = readFileSync(saved, 'utf8')
     assert.deepEqual(await settings(), { key, active: true })
     assert.ok(globalShortcut.isRegistered(key))
+    const panel = await win.webContents.capturePage()
+    assert.equal(panel.isEmpty(), false, 'restored panel rendered')
     assert.equal(reads, 0)
     console.log('Shortcut restored after restart')
     return
@@ -141,8 +144,10 @@ async function check(win) {
   assert.equal(reads, 1)
   trayActions.get('Hide')()
   await until(() => !win.isVisible(), 'tray hide')
+  win.setAlwaysOnTop(false)
   trayActions.get('Show inspector')()
   await until(() => win.isVisible(), 'tray show')
+  assert.equal(win.isAlwaysOnTop(), true)
   assert.equal(reads, 1)
   win.close()
   await until(() => !win.isVisible(), 'close to tray')
@@ -163,6 +168,19 @@ async function check(win) {
   await visible('Clipboard unavailable or too large')
   assert.equal(reads, 3)
   assert.equal(await run('document.body.textContent.includes("<img src=x>")'), false)
+  const advanced = readFileSync(join(__dirname, '../fixtures/items/advanced.txt'), 'utf8')
+  sample = advanced.replace('Cinders', '<img src=x>')
+  await click('Inspect clipboard')
+  await visible('Amber String')
+  assert.equal(reads, 4)
+  assert.equal(await run('document.querySelectorAll("img").length'), 0)
+  const groups = await run('Array.from(document.querySelectorAll(".mod"), group => Array.from(group.children, child => child.textContent))')
+  assert.deepEqual(groups, [
+    ['{ Prefix Modifier "<img src=x>" (Tier: 3) }', 'Adds 4(3-5) to 12(10-15) Fire Damage', '+1,250 to Accuracy Rating'],
+    ['{ Suffix Modifier "of Winter" }', '-1.5(-2.5--1.0)% to Cold Resistance'],
+    ['rune', '+8 to Dexterity (rune)']
+  ])
+  assert.equal(await run('document.querySelector("pre").textContent'), sample)
   async function fill(selector, value) {
     await run(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)})
@@ -214,7 +232,7 @@ async function check(win) {
   await visible('Spent 2 Chaos')
   await click('Undo')
   await until(() => run('!document.body.textContent.includes("Spent 2 Chaos")'), 'undo')
-  assert.equal(reads,6)
+  assert.equal(reads,7)
   console.log('Desktop checks passed')
 }
 function fail(error) { console.error(error); app.exit(1) }

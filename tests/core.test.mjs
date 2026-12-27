@@ -61,6 +61,52 @@ test('multiline advanced modifiers retain source and signed decimals', () => {
   assert.equal(item.base, undefined)
 })
 
+test('advanced headers stay with their lines and ranges keep the signs of both bounds', () => {
+  const raw = fixture('advanced').replace(/\r?\n/g, '\r\n')
+  const item = parseItem(raw)
+  assert.equal(item.raw, raw)
+  assert.deepEqual(item.properties, ['Physical Damage: 12-36'])
+  assert.deepEqual(item.unknown, [])
+  const [fire, accuracy, cold, dex] = item.modifiers
+  assert.equal(fire.header.text, '{ Prefix Modifier "Cinders" (Tier: 3) }')
+  assert.equal(accuracy.header, fire.header)
+  assert.equal(cold.header.text, '{ Suffix Modifier "of Winter" }')
+  assert.equal(dex.header, undefined)
+  assert.deepEqual(item.modifiers.map(m => m.kind), ['prefix', 'prefix', 'suffix', 'rune'])
+  assert.deepEqual(item.modifiers.map(m => m.values), [[4,3,5,12,10,15], [1250], [-1.5,-2.5,-1], [8]])
+})
+
+test('empty headers and tagged unknown fields require review and end the previous annotation', () => {
+  const item = parseItem([
+    'Rarity: Magic', 'Fine Bow', '--------', '{ Prefix Modifier }', '{ Suffix Modifier }',
+    '+5 to Strength', 'Future Field: 30 (implicit)', '+4 to Life', '{ Rune Modifier }',
+    '--------', '+2 to Dexterity', '{ Enchant Modifier }'
+  ].join('\n'))
+  assert.deepEqual(item.unknown, [
+    '{ Prefix Modifier }', 'Future Field: 30 (implicit)', '{ Rune Modifier }', '{ Enchant Modifier }'
+  ])
+  assert.deepEqual(item.modifiers.map(m => m.kind), ['suffix', 'unclassified', 'unclassified'])
+})
+
+test('unsafe and malformed modifier numbers stay visible without rounded or partial values', () => {
+  const lines = ['+9007199254740993 to Life', '+1,20 to Mana', 'Adds 1.2.3 to 5 Damage']
+  const item = parseItem(['Rarity: Magic', 'Fine Bow', '--------', ...lines].join('\n'))
+  assert.deepEqual(item.modifiers, [])
+  assert.deepEqual(item.unknown, lines)
+})
+
+test('identical headers start distinct groups and item states end them', () => {
+  const item = parseItem([
+    'Rarity: Magic', 'Fine Bow', '--------', '{ Prefix Modifier }', '+1 to Mana',
+    '{ Prefix Modifier }', '+2 to Life', 'Corrupted', '+3 to Dexterity'
+  ].join('\n'))
+  const [mana, life, dex] = item.modifiers
+  assert.notEqual(mana.header, life.header)
+  assert.equal(mana.header.text, life.header.text)
+  assert.equal(dex.header, undefined)
+  assert.deepEqual(item.states, ['Corrupted'])
+})
+
 test('reject unrelated, oversize and multiple items', () => {
   for (const raw of ['', 'password', 'Rarity: Rare\nName', 'x'.repeat(32769),
     fixture('example') + '\n' + fixture('currency')]) assert.throws(() => parseItem(raw))

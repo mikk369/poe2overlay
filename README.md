@@ -34,6 +34,8 @@ npm.cmd run dev
 
 Ready to try a real item? Follow [Inspect an item](#inspect-an-item).
 
+To check advanced modifiers, paste the [synthetic bow](fixtures/items/advanced.txt). In **Item**, the Cinders prefix covers both fire damage and accuracy. The Winter suffix and rune appear separately. The inspector shows the copied header verbatim. It does not validate tiers or decide which numbers are actual rolls.
+
 ## Development
 
 Use Node.js 22.14+ and npm with access to the npm registry and Electron binary downloads. From the project root in PowerShell run
@@ -57,7 +59,9 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. **Cancel** discards your draft. An oversized paste clears the field so a partial item cannot be inspected. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
-The shortcut in shortcut.txt and explicitly recorded sales in sales.json are saved under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
+On show, killroy checks whether the panel is still always on top. If the default window level fails, it uses [Electron’s pop-up menu level](https://www.electronjs.org/docs/latest/api/base-window#winsetalwaysontopflag-level-relativelevel), which can place the panel above the Windows taskbar.
+
+The shortcut in shortcut.txt and explicitly recorded sales in sales.json are saved under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access or game automation. Market requests are off by default.
 
 ## Currency and unique observations
 
@@ -79,7 +83,7 @@ Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2
 
 ## Milestone status
 
-- **M1** Offline item inspection, tray and shortcuts. Choose Try example item for fictional prices.
+- **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
 - **M2** Manual aggregate snapshots. No live backend or automatic trading.
 - **M3** Manual exact comparisons. No automatic listings, relaxed matches or saved worksheets.
 - **M4** Limited simulator and manual scenarios.
@@ -87,7 +91,7 @@ Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2
 
 See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
-Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
+Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. The inspector also flags empty modifier headers, malformed number grouping and modifier values outside the safe integer range. It reads English thousands separators and keeps both ends of ranges such as `10-20` and `-5--2`. Unmarked modifiers are heuristic. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
 

@@ -1,3 +1,16 @@
+export interface ModifierHeader {
+  kind: string
+  text: string
+}
+
+export interface ModifierLine {
+  kind: string
+  text: string
+  values: number[]
+  /** Shared only by lines under the same occurrence of an advanced header. */
+  header?: ModifierHeader
+}
+
 export interface Item {
   raw: string
   rarity: string
@@ -10,6 +23,6 @@ export interface Item {
   stack?: { amount: number, capacity: number }
   properties: string[]
   states: string[]
-  modifiers: { kind: string, text: string, values: number[] }[]
+  modifiers: ModifierLine[]
   unknown: string[]
 }

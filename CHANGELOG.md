@@ -29,11 +29,13 @@
 - An English item parser and inspector for rarity, name, base, class, item level, quality, sockets, stack size, modifiers and item states. Original text and unfamiliar lines remain available for review.
 - A fictional asking-price example available only through **Try example item**.
 - An Electron shell with a sandboxed preload bridge, a React and TypeScript interface built with Vite, and separate item model and parser packages.
-- Ten unit tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
+- Unit tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
 - [Development instructions](README.md) and [architecture, coding and GGG compliance guidelines](AGENTS.md).
 
 #### Changed
 
+- Grouped copied advanced headers with their modifier lines. Fixed signed range bounds and English thousands separators. Empty headers, malformed number grouping and unsafe integers now appear for manual review.
+- Restored always-on-top behavior when the default window level fails at startup or after hiding the panel.
 - Added desktop regression checks for tray actions, resize, plain-text rendering and failed clipboard imports.
 - Preserved repeated fields for review and stopped advanced modifier labels at unfamiliar headers.
 - Cancel clears manual input. Oversized pastes are discarded in full. New inspections and shortcut settings return to the top of the panel.

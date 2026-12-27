@@ -46,6 +46,8 @@ else app.whenReady().then(async () => {
     if (win.isMinimized()) win.restore()
     refit()
     win.show()
+    // On Windows the default floating level can lose its topmost flag on show.
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'pop-up-menu')
     win.focus()
   }
   function inspect() {
