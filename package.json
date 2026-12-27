@@ -6,8 +6,12 @@
   "scripts": {
     "economy": "node --experimental-strip-types apps/economy-service/start.mts",
     "dev:market": "npm run build && node --experimental-strip-types apps/economy-service/dev.mts",
-    "package:win": "npm run build && node package-win.mjs",
+    "package:win": "tsc -p tsconfig.ui.json && node package-win.mjs",
+    "verify:win": "node windows-beta.mjs verify",
+    "install:win": "node windows-beta.mjs install",
+    "test:win": "node tests/windows-beta.mjs",
     "test:desktop": "node --experimental-strip-types tests/run-desktop.mjs",
+    "profile:desktop": "node --experimental-strip-types tests/run-desktop.mjs --profile",
     "dev": "npm run build && electron .",
     "start": "electron .",
     "build": "tsc && tsc -p tsconfig.ui.json && vite build apps/desktop/src/renderer --base ./ --outDir ../../../../dist/ui --emptyOutDir",
@@ -18,6 +22,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@electron/asar": "^4.3.4",
     "@electron/fuses": "^2.1.3",
     "@electron/packager": "^20.3.1",
     "@types/node": "^22.15.0",

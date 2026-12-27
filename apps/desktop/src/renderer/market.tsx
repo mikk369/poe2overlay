@@ -7,8 +7,19 @@ export const market = new ManualMarket()
 export function useTime() {
   const [now, tick] = useState(Date.now)
   useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 15000)
-    return () => clearInterval(timer)
+    let timer:number | undefined
+    function sync() {
+      window.clearInterval(timer)
+      if (document.hidden) return
+      tick(Date.now())
+      timer = window.setInterval(() => tick(Date.now()), 15000)
+    }
+    document.addEventListener('visibilitychange',sync)
+    sync()
+    return () => {
+      document.removeEventListener('visibilitychange',sync)
+      window.clearInterval(timer)
+    }
   }, [])
   return Math.max(now, Date.now())
 }

@@ -6,6 +6,10 @@
 
 - Added unsigned x64 packaging with Electron fuse restrictions, work-area fitting and local tray diagnostics.
 - Expanded desktop checks for currency, rare listings, sales and crafting.
+- Adjusted minimum window size for small work areas and restored it on larger displays. Added a narrow layout, work area and memory diagnostics, and one clean reload after renderer failure.
+- Paused freshness timers while hidden and rechecked prices on restore. Added a repeatable profile for visible and hidden worksheets.
+- Built the beta in a clean staging folder. Checked Electron fuses and archive contents, added a per-file checksum manifest and provided an optional per-user installer with separate build folders.
+- Added tests for display changes, unfamiliar item text, recovery without clipboard reads, altered packages, temporary installation and startup of the packaged executable.
 
 ### Milestone 4 - Craft inspector and simulator
 

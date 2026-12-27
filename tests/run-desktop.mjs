@@ -22,7 +22,7 @@ async function run(phase, origin) {
   assert.equal(code, 0, 'Electron phase failed: ' + phase)
 }
 
-try {
+async function desktopSuite() {
   await run('initial')
   await run('restart')
   let endpoint
@@ -35,6 +35,11 @@ try {
     'stash/current/item/overview?league=B&type=UniqueAccessories'].map(route => 'https://poe.ninja/poe2/api/economy/' + route))
   await assert.rejects(fetch(endpoint + '/v1/leagues'), /fetch failed/)
   console.log('Economy backend stopped with the desktop')
+}
+
+try {
+  if (process.argv.includes('--profile')) await run('profile')
+  else await desktopSuite()
 } finally {
   rmSync(profile, { recursive:true, force:true, maxRetries:5 })
 }

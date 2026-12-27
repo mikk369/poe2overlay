@@ -4,11 +4,24 @@ Independent Windows 10/11 desktop companion. Inspect one manually copied English
 
 ## Windows x64 private beta
 
-For a local build run `npm.cmd ci` and `npm.cmd run package:win`. Launch `.cache\beta\killroy-win32-x64\killroy.exe`. Keep the whole folder together. Quit before rebuilding. The generated folder is ignored by Git. This is an unsigned local test build with no installer, telemetry or update service. Do not distribute it as a signed release.
+**To test the local build**, open `.cache\beta\killroy-win32-x64\killroy.exe` and follow [Inspect an item](#inspect-an-item). Keep the folder together. This private beta is unsigned and has no telemetry or update service. Quit from the tray before rebuilding or switching versions.
 
-Use the tray Diagnostics command for runtime version, display scale, shortcut status and rules version. It does not collect clipboard text. On monitor changes and when shown, the panel fits to the current work area. Physical multi-monitor, DPI and in-game focus checks remain manual.
+For a fresh build from a trusted checkout on Windows x64, use Node.js 22.14+ and run these commands from the project folder.
 
-To remove the app, quit from the tray and remove the generated folder. For a full reset, back up any wanted sales, then remove the killroy profile under %APPDATA%. An old facet-inspector shortcut can still be imported if its original file remains. User records are local unencrypted JSON.
+```powershell
+npm.cmd ci
+npm.cmd run package:win
+npm.cmd run verify:win
+npm.cmd run test:win
+```
+
+Packaging compiles into an empty staging directory, checks the [Electron archive integrity settings](https://www.electronjs.org/docs/latest/tutorial/asar-integrity), compares the packaged app with the staged files and records SHA-256 checksums in `.cache\beta\killroy-files.json`. Verification detects file changes relative to this local manifest. A publisher signature is still required for distribution. The Windows test installs into temporary folders, verifies its shortcut, checks overwrite protection and opens the packaged inspector with a temporary profile. It closes the test process and removes the test folders.
+
+**Optional per-user install** — After packaging, run `npm.cmd run install:win` in the checkout. This copies the checked build into `%LOCALAPPDATA%\Programs\killroy\<build ID>`, verifies the copy and adds a **killroy beta** Start menu shortcut with the same ID. It requires Windows PowerShell and Windows Script Host. A different build installs alongside the old one. Quit the active app before opening a previous build. All versions share the same user profile.
+
+**Diagnostics and recovery** — The tray shows runtime and rules versions, display scale, available area in device-independent pixels, app process memory, economy mode, shortcut and recovery status. It does not collect clipboard text. On monitor changes, moves and restore, the panel fits to the work area. After a renderer failure the app tries one clean reload per session. Unsaved imports and worksheets are lost. A hidden panel stays hidden. A failed reload or second failure displays a restart message and exits.
+
+**Uninstall** — Quit from the tray and remove the generated folder or the installed build folder and matching Start menu shortcut. For a full reset, back up wanted sales, then remove `%APPDATA%\killroy`. An old facet-inspector shortcut can still be imported if its original file remains. User records are local unencrypted JSON.
 
 ## Quick start on Windows
 
@@ -157,13 +170,19 @@ Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
 - **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. No automatic listings or saved worksheets. In-game matching and calibration against real sales remain unverified.
 - **M4** Five currency actions, affix slot ranges, two craft paths, optional material quotes and manual sale scenarios. Patch eligibility and sale values require player verification.
-- **M5** Local unsigned Windows package and diagnostics. Signing, real-game testing and resource profiling are pending.
+- **M5** Local Windows beta, optional per-user installation, verified packaging, display fitting, crash recovery, diagnostics and resource profiling. Signing and the physical Windows and in-game checks below remain open.
 
 See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. The inspector also flags empty modifier headers, malformed number grouping and modifier values outside the safe integer range. It reads English thousands separators and keeps both ends of ranges such as `10-20` and `-5--2`. Unmarked modifiers are heuristic. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
+
+The desktop suite simulates a 320 × 390 work area, monitor removal, a new item format, an observation expiring while hidden and a renderer failure. It checks that recovery keeps the panel hidden without reading the clipboard. Price refresh timers pause while hidden and immediately recheck freshness on return.
+
+After `npm.cmd run build`, use `npm.cmd run profile:desktop` for a local baseline. It opens a synthetic rare worksheet in a temporary Electron profile, waits one second and samples at one-second intervals for five seconds each while visible and hidden. CPU is the change in [cumulative process CPU time](https://www.electronjs.org/docs/latest/api/structures/cpu-usage) relative to one core. Summed working sets may count shared pages more than once.
+
+In one Windows run on December 27, 2026 the inspector appeared 179 ms after main process startup. The visible worksheet averaged 1.05% of one core with 328–336 MiB in summed working sets. Hidden, it averaged 0.18% and 329 MiB. This short synthetic check excludes the game and does not measure long-session behavior.
 
 Craft checks compare both paths at minimum width, exercise undo and reset, reject reversed sale ranges, verify profit without saving a sale and confirm that optional material quotes leave entered costs intact.
 

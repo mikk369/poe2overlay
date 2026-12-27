@@ -1,4 +1,4 @@
-import { fit } from './bounds'
+import { fit, minimum } from './bounds'
 import { economyClient } from './economy'
 import { journal, validAmount } from './sales'
 import { captureOnce } from './capture'
@@ -15,7 +15,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else app.whenReady().then(async () => {
   const page = join(__dirname, '../../../../ui/index.html')
   const win = new BrowserWindow({
-    width: 430, height: 620, minWidth: 380, minHeight: 420,
+    width: 430, height: 620,
     show: false, frame: false, alwaysOnTop: true, backgroundColor: '#10171c',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -23,6 +23,13 @@ else app.whenReady().then(async () => {
     }
   })
   const web = win.webContents
+  let recovering = false
+  let recovered = false
+  function unavailable() {
+    if (quitting) return
+    dialog.showErrorBox('killroy', 'The inspector could not load. Restart killroy or rebuild the local package. Unsaved items and plans have been discarded.')
+    app.quit()
+  }
   web.setWindowOpenHandler(() => ({ action: 'deny' }))
   web.on('will-navigate', event => event.preventDefault())
   web.session.setPermissionCheckHandler(() => false)
@@ -37,12 +44,19 @@ else app.whenReady().then(async () => {
     if (win.isDestroyed() || win.isMinimized()) return
     const bounds = win.getBounds()
     const {workArea} = screen.getDisplayMatching(bounds)
+    if (workArea.width <= 0 || workArea.height <= 0) return
+    const min = minimum(workArea)
+    const [width,height] = win.getMinimumSize()
+    if (width !== min.width || height !== min.height) win.setMinimumSize(min.width,min.height)
     const target = fit(bounds, workArea)
     if (target.x !== bounds.x || target.y !== bounds.y ||
         target.width !== bounds.width || target.height !== bounds.height) win.setBounds(target)
   }
   screen.on('display-removed', refit)
+  screen.on('display-added', refit)
   screen.on('display-metrics-changed', refit)
+  win.on('moved', refit)
+  win.on('restore', refit)
   function show() {
     if (win.isMinimized()) win.restore()
     refit()
@@ -52,6 +66,7 @@ else app.whenReady().then(async () => {
     win.focus()
   }
   function inspect() {
+    if (recovering || quitting || web.isDestroyed() || web.isLoadingMainFrame()) return
     show()
     const text = captureOnce(() => clipboard.readText())
     web.send('item', text)
@@ -122,7 +137,18 @@ else app.whenReady().then(async () => {
   })
 
   keys.change(initial, false)
-  await win.loadFile(page)
+  try { await win.loadFile(page) }
+  catch { unavailable(); return }
+  web.on('render-process-gone', async () => {
+    if (quitting || win.isDestroyed()) return
+    if (recovered || recovering) return unavailable()
+    recovering = true
+    try {
+      await win.loadFile(page)
+      recovered = true
+    } catch { unavailable() }
+    finally { recovering = false }
+  })
   const pixels = Buffer.alloc(32 * 32 * 4)
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
     const distance = Math.abs(x - 16) + Math.abs(y - 16)
@@ -136,9 +162,15 @@ else app.whenReady().then(async () => {
     { label: 'Inspect clipboard', click: inspect },
     { label: 'Diagnostics', click: () => {
       const display = screen.getDisplayMatching(win.getBounds())
+      const {width,height} = display.workArea
+      const metrics = app.getAppMetrics()
+      const memory = metrics.reduce((sum,entry) => sum + entry.memory.workingSetSize,0)
       void dialog.showMessageBox({
         title:'killroy diagnostics', message:'killroy ' + app.getVersion(),
         detail:['Electron ' + process.versions.electron, 'Display scale ' + display.scaleFactor,
+          'Work area ' + width + ' × ' + height + ' DIP',
+          'App working sets ' + Math.round(memory / 1024) + ' MiB across ' + metrics.length + ' processes',
+          'Inspector ' + (recovering ? 'reloading' : recovered ? 'reloaded after failure' : 'running'),
           'Shortcut ' + (keys.settings().active ? 'active' : 'inactive'),
           economy.enabled ? 'Economy service configured' : 'Manual market data only', 'Craft rules v2'].join('\n')
       })

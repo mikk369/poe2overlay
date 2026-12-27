@@ -1,4 +1,4 @@
-const { app, clipboard, BrowserWindow } = require('electron')
+const { app, clipboard, BrowserWindow, dialog, screen } = require('electron')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
@@ -29,6 +29,11 @@ const example = readFileSync(join(__dirname, '../fixtures/items/example.txt'), '
 let sample = example
 clipboard.readText = () => { reads++; return sample }
 const writes = []
+let diagnostics
+dialog.showMessageBox = async options => {
+  diagnostics = options.detail
+  return {response:0,checkboxChecked:false}
+}
 clipboard.writeText = text => writes.push(text)
 const { Menu } = require('electron')
 const buildMenu = Menu.buildFromTemplate
@@ -58,6 +63,21 @@ async function check(win) {
   await until(() => win.isVisible(), 'initial panel')
   assert.equal(win.isAlwaysOnTop(), true)
   assert.equal(await run('typeof require'), 'undefined')
+  if (process.argv[3] === 'profile') {
+    console.log('Main process start to visible inspector (ms)',Math.round(process.uptime()*1000))
+    sample = readFileSync(join(__dirname,'../fixtures/items/rare-bow.txt'),'utf8')
+    await click('Inspect clipboard')
+    await visible('Amber Reach')
+    await click('Price')
+    await visible('Physical DPS')
+    const profileIdle = require('./profile-idle.cjs')
+    await profileIdle('Visible rare worksheet')
+    trayActions.get('Hide')()
+    await until(() => run('document.hidden'), 'hidden worksheet')
+    await profileIdle('Hidden rare worksheet')
+    assert.equal(reads,1)
+    return
+  }
   if (process.argv[3] === 'economy') {
     const choose = (index, value) => run(`(() => {
       const el = document.querySelectorAll('section select')[${index}]
@@ -274,6 +294,13 @@ async function check(win) {
     await fill('input[name='+name+']',value)
   await click('Save observation')
   await visible('14 Divine')
+  trayActions.get('Hide')()
+  await until(() => run('document.hidden'), 'hidden price reference')
+  await run('window.realClock = Date.now; Date.now = () => window.realClock() + 3700000; void 0')
+  trayActions.get('Show inspector')()
+  await visible('Stale observation')
+  assert.equal(await run('document.body.textContent.includes("14 Divine")'),false)
+  await run('Date.now = window.realClock; void 0')
   sample = example
   await click('Inspect clipboard')
   await visible('Azure Mantle')
@@ -400,6 +427,44 @@ async function check(win) {
   await click('Reset both paths')
   assert.ok(await run('!document.querySelector(".craft-table") && !document.querySelector("input[name=patch]").value && !document.querySelector("input[name=sale]").value'))
   assert.equal(reads,8)
+  const display = screen.getDisplayMatching(win.getBounds())
+  const matching = screen.getDisplayMatching
+  try {
+    screen.getDisplayMatching = () => ({...display,workArea:{...display.workArea,width:320,height:390}})
+    screen.emit('display-metrics-changed',{},display,['workArea','scaleFactor'])
+    await until(() => run('innerWidth <= 322 && innerHeight <= 392'), 'small scaled work area')
+    assert.deepEqual(win.getMinimumSize(),[320,390])
+    assert.ok(await run('["main","header","footer"].every(s=>{const el=document.querySelector(s);return el.scrollWidth <= el.clientWidth})'))
+  } finally {
+    screen.getDisplayMatching = matching
+    screen.emit('display-removed',{},display)
+  }
+  assert.deepEqual(win.getMinimumSize(),[380,420])
+  sample = readFileSync(join(__dirname,'../fixtures/items/drift.txt'),'utf8')
+  await click('Inspect clipboard')
+  await visible('Unrecognized')
+  await visible('Resonance Matrix')
+  await click('Craft')
+  await visible('Simulation unavailable')
+  trayActions.get('Diagnostics')()
+  assert.match(diagnostics,/App working sets \d+ MiB/)
+  assert.ok(!diagnostics.includes('Winter Eye'))
+  trayActions.get('Hide')()
+  await until(() => !win.isVisible(),'hidden before recovery')
+  const reload = require('node:events').once(win.webContents,'did-finish-load')
+  win.webContents.emit('render-process-gone',{},{reason:'crashed'})
+  await reload
+  await visible('Try example')
+  assert.equal(win.isVisible(),false)
+  trayActions.get('Show inspector')()
+  trayActions.get('Diagnostics')()
+  assert.match(diagnostics,/reloaded after failure/)
+  assert.equal(await run('document.body.textContent.includes("Winter Eye")'),false)
+  assert.equal(reads,9)
+  assert.deepEqual(await settings(),{key:occupied,active:true})
+  await click('Inspect clipboard')
+  await visible('Winter Eye')
+  assert.equal(reads,10)
   console.log('Desktop checks passed')
 }
 function fail(error) { console.error(error); app.exit(1) }
