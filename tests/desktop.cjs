@@ -33,7 +33,17 @@ if (process.argv[3] === 'second') {
 }
 let reads = 0
 const example = readFileSync(join(__dirname, '../fixtures/items/example.txt'), 'utf8')
-clipboard.readText = () => { reads++; return example }
+let sample = example
+clipboard.readText = () => { reads++; return sample }
+const { Menu } = require('electron')
+const buildMenu = Menu.buildFromTemplate
+let trayActions
+Menu.buildFromTemplate = function (template) {
+  if (template.some(entry => entry.label === 'Quit killroy')) {
+    trayActions = new Map(template.map(entry => [entry.label, entry.click]))
+  }
+  return buildMenu.call(this, template)
+}
 
 async function check(win) {
   const run = script => win.webContents.executeJavaScript(script)
@@ -129,11 +139,35 @@ async function check(win) {
   await until(() => win.isVisible(), 'second launch restoring panel')
   assert.equal(BrowserWindow.getAllWindows().length, 1)
   assert.equal(reads, 1)
+  trayActions.get('Hide')()
+  await until(() => !win.isVisible(), 'tray hide')
+  trayActions.get('Show inspector')()
+  await until(() => win.isVisible(), 'tray show')
+  assert.equal(reads, 1)
+  win.close()
+  await until(() => !win.isVisible(), 'close to tray')
+  assert.equal(win.isDestroyed(), false)
+  const markup = '<img src=x>' + 'A'.repeat(250)
+  sample = example.replace('Azure Mantle', markup)
+  trayActions.get('Inspect clipboard')()
+  await visible(markup)
+  assert.equal(reads, 2)
+  assert.equal(await run('document.querySelectorAll("img").length'), 0)
+  for (const [width, height] of [[380,420], [540,600]]) {
+    win.setSize(width, height)
+    await until(() => run('Math.abs(innerWidth - ' + width + ') <= 2'), 'resize')
+    assert.ok(await run('["main","header","footer"].every(selector => { const el = document.querySelector(selector); return el.scrollWidth <= el.clientWidth })'))
+  }
+  sample = 'x'.repeat(32769)
+  trayActions.get('Inspect clipboard')()
+  await visible('Clipboard unavailable or too large')
+  assert.equal(reads, 3)
+  assert.equal(await run('document.body.textContent.includes("<img src=x>")'), false)
   console.log('Desktop checks passed')
 }
 function fail(error) { console.error(error); app.exit(1) }
 setTimeout(() => fail(Error('Desktop timeout')), 25000)
 app.once('browser-window-created', (_, win) => {
-  win.webContents.once('did-finish-load', () => check(win).then(() => app.quit(), fail))
+  win.webContents.once('did-finish-load', () => check(win).then(() => trayActions.get('Quit killroy')()).catch(fail))
 })
 require('../dist/main/index.js')

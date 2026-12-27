@@ -17,12 +17,10 @@
 
 #### Changed
 
+- Added desktop regression checks for tray actions, resize, plain-text rendering and failed clipboard imports.
 - Preserved repeated fields for review and stopped advanced modifier labels at unfamiliar headers.
-
 - Cancel clears manual input. Oversized pastes are discarded in full. New inspections and shortcut settings return to the top of the panel.
-
 - Shortcut changes replace the settings file only after the new value is written.
-
 - Pinned dependencies and verified a clean Windows install, production build and automated Electron checks.
 - Added a warning for oversized manual input and preserved malformed stack sizes and unsafe numeric fields for review.
 
