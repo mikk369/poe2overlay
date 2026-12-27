@@ -1,0 +1,17 @@
+Item Class: Body Armours
+Rarity: Rare
+Iron Vow
+Practice Coat
+--------
+Quality: +12% (augmented)
+Armour: 1,200 (augmented)
+Evasion Rating: 350
+Energy Shield: 48
+--------
+Sockets: S S
+Item Level: 75
+--------
++105 to maximum Life
++32% to Cold Resistance
+-8% to Fire Resistance
++15(10-20) to Strength

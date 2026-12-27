@@ -2,6 +2,8 @@
 import type { Item } from '../../../../packages/item-model'
 import type { Sale } from '../bridge'
 import { estimate } from '../../../../packages/pricing-engine'
+import { boundsFor, rangeProfile, tradeFilters } from '../../../../packages/pricing-engine/profile'
+import type { ComparisonMode, Ranges, TradeFilter } from '../../../../packages/pricing-engine/profile'
 import { units } from '../../../../packages/market-providers'
 import { useTime } from './market'
 
@@ -32,35 +34,97 @@ export function Rare({item,saved}:{item:Item,saved:()=>void}) {
   const [variant, setVariant] = useState('')
   const [unit, choose] = useState('Divine')
   const [error, report] = useState('')
-  const [filters, select] = useState<string[]>([])
-  const options = [...item.properties, ...item.modifiers.map(m => m.text)]
-  const scope = JSON.stringify([league,variant,unit,filters])
+  const [selected, select] = useState<string[]>([])
+  const options = tradeFilters(item)
+  const filters = options.filter(option => selected.includes(option.id))
+  const scope = JSON.stringify([league,variant,unit,selected])
   return <section>
-    <h2>Exact comparison</h2>
-    <p>{item.category} · {item.base} · Level {item.level ?? 'unknown'} · {item.states.join(', ') || 'Verify state'}</p>
+    <h2>Rare price worksheet</h2>
+    <p>{item.category} · {item.base} · Item level {item.level ?? 'unknown'} · {item.states.join(', ') || 'Verify state'}</p>
     <label>League<input maxLength={60} value={league} onChange={e => setLeague(e.target.value)}/></label>
     <label>Variant, state and other constraints<input maxLength={200} value={variant} onChange={e => setVariant(e.target.value)}/></label>
-    <p>Match these additional lines exactly. Changing filters clears listings.</p>
-    {options.map((line,i) => <label key={i}><input type="checkbox" checked={filters.includes(line)}
-      onChange={e => select(e.target.checked ? [...filters,line] : filters.filter(v => v !== line))}/>{line}</label>)}
+    <label>Listing currency<select value={unit} onChange={e => choose(e.target.value)}>
+      {units.map(u => <option key={u}>{u}</option>)}
+    </select></label>
+    <h2>Match filters</h2>
+    <p>Changing these selections or the fields above clears both samples.</p>
+    {options.map(option => <label key={option.id} className="trade-filter">
+      <input type="checkbox" checked={selected.includes(option.id)}
+        onChange={e => select(e.target.checked ? [...selected,option.id] : selected.filter(id => id !== option.id))}/>
+      <span>{option.label}{option.evidence && <span className="filter-evidence">{option.evidence}</span>}</span>
+    </label>)}
     <button onClick={() => window.killroy.trade().catch(() => report('Browser unavailable.'))}>Open official trade</button>
     {error && <p role="alert">{error}</p>}
-    <label>One currency for all entries</label>
-    <select aria-label="Listing currency" value={unit} onChange={e => choose(e.target.value)}>
-      {units.map(u => <option key={u}>{u}</option>)}
-    </select>
-    {league.trim() && variant.trim() && <Comparison saved={saved} key={scope} item={item} league={league.trim()} unit={unit} enabled={!!filters.length}/>}
+    {league.trim() && variant.trim() && <Worksheet key={scope} saved={saved} item={item} league={league.trim()} unit={unit} filters={filters}/>}
   </section>
 }
 
-function Comparison({item, league, unit, enabled, saved}:{saved:()=>void,item:Item,league:string,unit:string,enabled:boolean}) {
+type WorksheetProps = { saved:()=>void, item:Item, league:string, unit:string, filters:TradeFilter[] }
+type Sample = { time:string, lines:string, checked:boolean }
+const empty: Sample = { time:'', lines:'', checked:false }
+
+function Worksheet(props: WorksheetProps) {
+  const { filters } = props
+  const [mode, switchMode] = useState<ComparisonMode>('Exact')
+  const [ranges, setRanges] = useState<Ranges>({})
+  const [exact, setExact] = useState(empty)
+  const [relaxed, setRelaxed] = useState(empty)
+  const ranged = mode === 'Range'
+  const profile = ranged ? rangeProfile(filters, ranges) : undefined
+  const adjustable = filters.some(f => boundsFor(f, ranges))
+  return <>
+    <nav aria-label="Comparison samples">
+      <button aria-pressed={!ranged} onClick={() => switchMode('Exact')}>Exact</button>
+      <button aria-pressed={ranged} disabled={!adjustable} onClick={() => switchMode('Range')}>Ranges</button>
+    </nav>
+    <h2>{mode} comparison</h2>
+    {ranged && <>
+      <p>Keep the original value inside each range. Edits clear only the range sample.</p>
+      {filters.map(filter => {
+        const bounds = boundsFor(filter, ranges)
+        if (!bounds) return null
+        return <fieldset key={filter.id} className="filter-bounds">
+          <legend>{filter.label}</legend>
+          {(['min','max'] as const).map(side => <label key={side}>{side === 'min' ? 'Minimum' : 'Maximum'}
+            <input maxLength={15} value={bounds[side]} onChange={e => {
+              setRanges({...ranges,[filter.id]:{...bounds,[side]:e.target.value}})
+              setRelaxed(empty)
+            }}/>
+          </label>)}
+        </fieldset>
+      })}
+      {profile?.error && <p role="alert">{profile.error}</p>}
+      {profile?.changes && <div className="filter-summary">
+        <small>Widened filters</small>
+        {profile.changes.map((line,i) => <div key={i}>{line}</div>)}
+        All other selections stay exact.
+      </div>}
+    </>}
+    {!ranged && <p>{filters.length ? 'Match each selected filter exactly.' : 'Select at least one match filter.'}</p>}
+    <Comparison {...props} key={JSON.stringify([mode, ranges])} mode={mode}
+      enabled={!!filters.length && !profile?.error}
+      sample={ranged ? relaxed : exact} update={ranged ? setRelaxed : setExact}/>
+  </>
+}
+
+type ComparisonProps = WorksheetProps & {
+  enabled:boolean, mode:ComparisonMode, sample:Sample, update:(sample:Sample)=>void
+}
+
+function Comparison({item, league, unit, enabled, saved, mode, sample, update}: ComparisonProps) {
   const now = useTime()
-  const [time, date] = useState('')
-  const [lines, edit] = useState('')
-  const [checked, verify] = useState(false)
-  const [ask, setAsk] = useState('')
+  const { time, lines, checked } = sample
+  const [manualAsk, setAsk] = useState('')
+  const [preset, pick] = useState<'low' | 'median' | 'high'>()
   const [message, report] = useState('')
-  const result = estimate(lines,Date.parse(time),now)
+  const incomplete = item.unknown.length > 0 || !item.level
+  const result = enabled && checked && !incomplete ? estimate(lines,Date.parse(time),now) : undefined
+  const ask = preset ? String(result?.[preset] ?? '') : manualAsk
+  function revise(next:Sample) {
+    pick(undefined)
+    report('')
+    update(next)
+  }
   async function record(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -73,21 +137,34 @@ function Comparison({item, league, unit, enabled, saved}:{saved:()=>void,item:It
     } catch { report('Cannot save. Check the amount and journal capacity.') }
   }
   return <>
-    <label>Checked locally<input type="datetime-local" value={time} onChange={e => {date(e.target.value); verify(false)}}/></label>
-    <label>Official trade · listing ID and {unit} per item
-      <textarea placeholder={'first 1.5\nsecond 1.7'} value={lines} onChange={e => {edit(e.target.value);verify(false)}}/>
-    </label>
-    <label><input type="checkbox" checked={checked} onChange={e => verify(e.target.checked)}/>
-      I verified each independent listing, exact filters, unusual rolls and item state.</label>
-    {!enabled || !checked || item.unknown.length || item.level === undefined ?
-      <p>Requires a selected filter, confirmation, known item level and no unrecognized lines.</p> :
+    <fieldset className="sample" disabled={!enabled}>
+      <label>Checked locally<input type="datetime-local" value={time} onChange={e => revise({...sample,time:e.target.value,checked:false})}/></label>
+      <label>Official trade · listing ID and {unit} per item
+        <textarea placeholder={'first 1.5\nsecond 1.7'} value={lines} onChange={e => revise({...sample,lines:e.target.value,checked:false})}/>
+      </label>
+      <label><input type="checkbox" checked={checked} onChange={e => revise({...sample,checked:e.target.checked})}/>
+        I verified independent listings, {mode === 'Exact' ? 'exact filters' : 'the stated ranges'}, unusual rolls and item state.</label>
+    </fieldset>
+    {incomplete ?
+      <p role="alert">Estimate unavailable. Check item level and unrecognized lines in Item.</p> :
+      !result ? null :
       result.error ? <p role="alert">{result.error}</p> :
-      <article><small>{result.quality} evidence · {result.n} asks</small>
+      <article><small>{mode} · {result.quality} evidence · {result.n} asks</small>
         <strong>{result.low} / {result.median} / {result.high} {unit}</strong>
-        Lower quartile / median / upper quartile. Asking prices only.
+        Lower quartile / median / upper quartile
+        <p>All asks span {result.min} to {result.max} {unit}. Sale prices and timing are unknown.</p>
+        {mode === 'Range' ? <aside>Wider matches can differ in value. Review the selected ranges.</aside> :
+          <div className="row ask-choices" role="group" aria-label="Fill asking price">
+            {([['low','Faster'],['median','Typical'],['high','Patient']] as const).map(([key,label]) =>
+              <button key={key} aria-pressed={preset === key} onClick={() => {
+                setAsk(''); pick(key); report('')
+              }}>{label}<strong>{result[key]}</strong></button>)}
+          </div>}
       </article>}
-    <label>My asking price in {unit}<input type="number" step="any" value={ask} onChange={e => setAsk(e.target.value)}/></label>
-    <button onClick={() => window.killroy.copyAsk(Number(ask),unit).then(() => report('Price copied.'),() => report('Check asking price.'))}>Copy ask</button>
+    <label>My asking price in {unit}<input name="asking" type="number" step="any" value={ask} onChange={e => {
+      pick(undefined); setAsk(e.target.value); report('')
+    }}/></label>
+    <button disabled={!ask} onClick={() => window.killroy.copyAsk(Number(ask),unit).then(() => report('Price copied.'),() => report('Check asking price.'))}>Copy ask</button>
     <form onSubmit={record}>
       <label>Actual sale in {unit}<input name="sold" required type="number" step="any" min="0.0001"/></label>
       Saves name, league, price and time on this PC.

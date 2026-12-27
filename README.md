@@ -112,9 +112,18 @@ The service uses the documented PoE2 economy routes, validates active leagues, l
 
 ## Rare price worksheet
 
-Inspect a rare equipment item and choose Price. Enter league, variant and state, then select matching properties. Open official trade and reproduce those filters manually. Use one currency and one independent listing per line, for example `listingA 2.5`. Enter when you checked the listings and confirm your matches. The worksheet resets when you leave Price or change constraints. No listings are fetched.
+Inspect an identified rare with a known base and choose **Price**. Try the [practice bow](fixtures/items/rare-bow.txt) or [practice coat](fixtures/items/rare-armour.txt) without the game. Rare comparisons work offline. The trade button opens the official site for a manual search. The app never fetches individual listings.
 
-At least five recent asks are required. Quartiles use linear interpolation. The worksheet suppresses estimates for a threefold deviation from median or an upper quartile over twice the lower quartile. These checks cannot detect coordinated pricing. Evidence labels describe sample size and spread, never likelihood of sale. Copy ask writes your chosen amount to the clipboard.
+1. Enter league, variant and state. Select one currency and the lines that matter for this item. Check category, base and item level against the original text.
+2. Choose **Exact** to reproduce the selected values on trade. Alternatively, choose **Ranges** and widen one or more bounds. Each interval must include the original value. The worksheet lists the changes. All other selected values stay exact.
+3. Enter one independent listing ID and per-item price per line, for example `listingA 2.5`. Enter when you checked the listings and confirm the matches. Each mode keeps its own listings, time and confirmation. Editing a range clears the range sample. Changing a shared constraint or selected filter, leaving Price or inspecting another item clears both.
+4. Review the minimum and maximum asks and the three quartiles. In Exact, **Faster**, **Typical** and **Patient** fill the lower quartile, median and upper quartile respectively. These are uncalibrated asking strategies. A sale and its timing are uncertain. You can edit the amount in either mode. Only **Copy ask** writes the price to the clipboard.
+
+The bow shows 105 physical, 45 elemental and 7.5 chaos DPS. Each uses the mean of the displayed damage endpoints times displayed attacks per second, summing elemental components before multiplication. Copied modifiers are never added again. Unknown, repeated or malformed inputs leave the affected DPS unavailable. These figures describe weapon properties only. They exclude build and skill effects.
+
+Ranges support DPS, attack speed, critical hit chance, armour, evasion, energy shield, block chance, quality and single leading modifier rolls such as life or resistance. Sockets, multi-value lines and rolls that include tier bounds stay exact. Use plain decimal bounds with up to four decimal places. Signed modifier rolls can have negative bounds.
+
+At least five recent asks, a known item level and no unrecognized lines are required. Quartiles use linear interpolation. The worksheet suppresses estimates if an ask is at most one third or at least three times the median, or if the upper quartile exceeds twice the lower quartile. It checks spread before rounding for display. These checks cannot detect coordinated pricing. Evidence labels describe sample size and spread.
 
 Record sale saves up to 200 manually reported transactions, independent of the estimate. Open Local sale history below the inspector to review or delete all entries. Copy sales.json while the app is closed to export. Clear only clears inspection data.
 
@@ -128,7 +137,7 @@ Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2
 
 - **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
-- **M3** Manual exact comparisons. No automatic listings, relaxed matches or saved worksheets.
+- **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. No automatic listings or saved worksheets. In-game matching and calibration against real sales remain unverified.
 - **M4** Limited simulator and manual scenarios.
 - **M5** Local unsigned Windows package and diagnostics. Signing, real-game testing and resource profiling are pending.
 
@@ -137,6 +146,8 @@ See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development r
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. The inspector also flags empty modifier headers, malformed number grouping and modifier values outside the safe integer range. It reads English thousands separators and keeps both ends of ranges such as `10-20` and `-5--2`. Unmarked modifiers are heuristic. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
+
+The rare worksheet checks cover separate exact and range samples, invalid bounds, resetting on league changes, asking-price selection, a simulated clipboard write and the minimum panel width.
 
 The economy tests use a loopback server and synthetic provider data. The Electron suite runs the development launcher with a temporary profile, exercises the full local HTTP path and verifies backend shutdown. It checks that inspection makes no request, changing leagues clears quotes, Clear forgets the selection, outages preserve manual entry and a unique needs confirmation.
 

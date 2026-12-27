@@ -14,6 +14,10 @@
 ### Milestone 3 - Rare price worksheet
 
 - Added manual exact comparisons, asking quartiles, official trade link, copy ask and local sale journal.
+- Added physical, elemental and chaos weapon DPS filters with visible calculations. Defence values, quality and single modifier rolls support editable bounds.
+- Separated exact and range listing samples. Changing a range invalidates only the range sample. Changing shared constraints clears both.
+- Added the full asking spread and exact-match quartile buttons. Only Copy ask writes the chosen amount to the clipboard.
+- Applied outlier checks before rounding and included the threefold price boundaries. Added synthetic bow and armour fixtures and regression tests for filters, calculations and desktop workflows.
 
 ### Milestone 2 - Currency and unique observations
 

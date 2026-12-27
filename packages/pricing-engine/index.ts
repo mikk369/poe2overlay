@@ -1,8 +1,14 @@
 ﻿import type { Item } from '../item-model/index.ts'
-const equipment = new Set([
-  'Body Armours','Boots','Gloves','Helmets','Bows','Rings','Amulets','Belts','Quivers',
-  'Shields','Foci','Wands','Staves','Quarterstaves','Crossbows','Spears','Sceptres',
+const weapons = new Set([
+  'Bows','Wands','Staves','Quarterstaves','Crossbows','Spears','Sceptres',
   'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans'
+])
+export function isWeapon(item: Item) {
+  return weapons.has(item.category ?? '')
+}
+const equipment = new Set([
+  ...weapons, 'Body Armours','Boots','Gloves','Helmets','Rings','Amulets','Belts',
+  'Quivers','Shields','Foci','Jewels'
 ])
 export function eligible(item:Item) {
   return item.rarity === 'Rare' && !!item.category && !!item.base && !item.stack &&
@@ -10,10 +16,11 @@ export function eligible(item:Item) {
 }
 
 export function estimate(text:string, observed:number, now:number) {
-  if (!Number.isFinite(observed) || observed > now || now - observed >= 3600000)
+  if (!Number.isFinite(observed) || !Number.isFinite(now) || observed > now || now - observed >= 3600000)
     return { error:'Use listings checked in the last hour.' }
+  if (text.length > 8192) return {error:'Limit the comparison to 8,192 characters.'}
   const lines = text.trim().split(/\r?\n/)
-  if (lines.length > 100 || text.length > 8192) return {error:'Limit the comparison to 100 listings.'}
+  if (lines.length > 100) return {error:'Limit the comparison to 100 listings.'}
   const seen = new Set<string>()
   const prices:number[] = []
   for (const line of lines) {
@@ -22,7 +29,8 @@ export function estimate(text:string, observed:number, now:number) {
     const id = row[1].toLowerCase()
     if (seen.has(id)) return {error:'Duplicate listing ID. Check the sample.'}
     seen.add(id)
-    prices.push(Number(row[2]))
+    // Keep comparisons in ten-thousandths so decimal boundary prices compare exactly.
+    prices.push(Math.round(Number(row[2]) * 10000))
   }
   const n = prices.length
   if (n < 5) return {error:'Insufficient evidence. Add at least five independent listings.'}
@@ -30,10 +38,13 @@ export function estimate(text:string, observed:number, now:number) {
   const quantile = (fraction:number) => {
     const index = (n-1)*fraction
     const weight = index % 1
-    return Number((prices[Math.floor(index)]*(1-weight)+prices[Math.ceil(index)]*weight).toFixed(4))
+    return prices[Math.floor(index)]*(1-weight)+prices[Math.ceil(index)]*weight
   }
   const low = quantile(.25), median = quantile(.5), high = quantile(.75)
-  if (prices[0] < median/3 || prices[n-1] > median*3 || high > low*2)
+  const min = prices[0], max = prices[n-1]
+  if (min <= median/3 || max >= median*3 || high > low*2)
     return {error:'Wide spread or possible price manipulation. Review all listings.'}
-  return { low, median, high, n, quality:n >= 10 && high <= low*1.4 ? 'Moderate' : 'Limited' }
+  const display = (amount: number) => Math.round(amount) / 10000
+  return { low:display(low), median:display(median), high:display(high), min:display(min), max:display(max), n,
+    quality:n >= 10 && high*5 <= low*7 ? 'Moderate' : 'Limited' }
 }

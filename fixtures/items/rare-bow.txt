@@ -1,0 +1,17 @@
+Item Class: Bows
+Rarity: Rare
+Amber Reach
+Practice Bow
+--------
+Physical Damage: 40-100 (augmented)
+Elemental Damage: 5-15 (augmented), 10-30
+Chaos Damage: 2-8
+Critical Hit Chance: 7.25% (augmented)
+Attacks per Second: 1.50 (augmented)
+--------
+Item Level: 78
+--------
+{ Prefix Modifier "Flame" }
+Adds 5 to 15 Fire Damage
+{ Suffix Modifier "Speed" }
+15% increased Attack Speed
