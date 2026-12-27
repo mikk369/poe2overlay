@@ -76,3 +76,16 @@ test('one read per explicit request, without retry on error or oversized text', 
   }
   assert.equal(reads, 3)
 })
+
+test('unsafe numbers and malformed stacks stay unknown', () => {
+  const huge = '9'.repeat(320)
+  const lines = ['Stack Size: ,/20', 'Stack Size: 1,2/20', 'Stack Size: 21/20',
+    'Stack Size: 0/0', 'Item Level: ' + huge, 'Quality: +' + huge + '%', '+' + huge + ' to Life']
+  const header = 'Rarity: Currency\nToken\n--------\n'
+  const item = parseItem(header + lines.join('\n'))
+  assert.deepEqual(item.unknown, lines)
+  assert.equal(item.stack, undefined)
+  assert.equal(item.level, undefined)
+  assert.equal(item.quality, undefined)
+  assert.deepEqual(parseItem(header + 'Stack Size: 1,000/2,000').stack, {amount:1000, capacity:2000})
+})

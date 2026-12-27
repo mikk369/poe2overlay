@@ -66,7 +66,7 @@ else app.whenReady().then(async () => {
     if (distance <= 15 && distance >= 6) pixels.writeUInt32LE(0xff74e1c0, (y * 32 + x) * 4)
   }
   tray = new Tray(nativeImage.createFromBitmap(pixels, { width: 32, height: 32 }))
-  tray.setToolTip('Facet â€¢ Item inspector')
+  tray.setToolTip('Facet - Item inspector')
   tray.on('click', show)
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show inspector', click: show },

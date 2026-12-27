@@ -12,11 +12,16 @@
 - An English item parser and inspector for rarity, name, base, class, item level, quality, sockets, stack size, modifiers and item states. Original text and unfamiliar lines remain available for review.
 - A fictional asking-price example available only through **Try example item**.
 - An Electron shell with a sandboxed preload bridge, a React and TypeScript interface built with Vite, and separate item model and parser packages.
-- Seven automated tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
+- Eight unit tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
 - [Development instructions](README.md) and [architecture, coding and GGG compliance guidelines](AGENTS.md).
+
+#### Changed
+
+- Pinned dependencies and verified a clean Windows install, production build and automated Electron checks.
+- Added a warning for oversized manual input and preserved malformed stack sizes and unsafe numeric fields for review.
 
 #### Known limitations
 
 - Imported items have no price estimates. Live market data and crafting analysis are outside this milestone.
 - Parser tests use synthetic samples. Unmarked modifiers and unfamiliar item formats may need manual review.
-- The full Electron build and [Windows acceptance checks](README.md#windows-acceptance-checks-still-required) remain unverified.
+- Manual [Windows acceptance checks](README.md#windows-acceptance-checks-still-required) remain unverified.

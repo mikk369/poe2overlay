@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "main": "dist/main/index.js",
   "scripts": {
+    "test:desktop": "node tests/desktop.cjs",
     "dev": "npm run build && electron .",
     "start": "electron .",
     "build": "tsc && tsc -p tsconfig.ui.json && vite build apps/desktop/src/renderer --base ./ --outDir ../../../../dist/ui --emptyOutDir",

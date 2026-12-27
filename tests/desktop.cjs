@@ -1,0 +1,101 @@
+const { app, clipboard, BrowserWindow } = require('electron')
+const assert = require('node:assert/strict')
+const { mkdtempSync, readFileSync, rmSync } = require('node:fs')
+const { tmpdir } = require('node:os')
+const { join } = require('node:path')
+const { setTimeout: delay } = require('node:timers/promises')
+
+const { spawnSync, spawn } = require('node:child_process')
+if (!process.versions.electron) {
+  const profile = mkdtempSync(join(tmpdir(), 'facet-test-'))
+  try {
+    const child = spawnSync(require('electron'), [__filename, profile], { stdio: 'inherit', timeout: 40000 })
+    if (child.error) throw child.error
+    process.exitCode = child.status ?? 1
+  } finally {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
+  }
+  return
+}
+
+const profile = process.argv[2]
+assert.ok(profile)
+app.setPath('userData', profile)
+if (process.argv[3] === 'second') {
+  assert.equal(app.requestSingleInstanceLock(), false)
+  app.quit()
+  return
+}
+let reads = 0
+const example = readFileSync(join(__dirname, '../fixtures/items/example.txt'), 'utf8')
+clipboard.readText = () => { reads++; return example }
+
+async function check(win) {
+  const run = script => win.webContents.executeJavaScript(script)
+  async function until(predicate, label) {
+    for (let i = 0; i < 100; i++) {
+      if (await predicate()) return
+      await delay(50)
+    }
+    throw Error('Timed out waiting for ' + label)
+  }
+  const visible = label => until(() => run('document.body.textContent.includes(' + JSON.stringify(label) + ')'), label)
+  const click = label => run('[...document.querySelectorAll("button")].find(b => b.innerText.startsWith(' + JSON.stringify(label) + ')).click()')
+  await visible('Try example')
+  assert.equal(BrowserWindow.getAllWindows().length, 1)
+  assert.equal(win.isAlwaysOnTop(), true)
+  assert.equal(await run('typeof require'), 'undefined')
+  await click('Hotkey')
+  await visible('Global inspection shortcut')
+  await click('Done')
+  await click('Try example')
+  await visible('Azure Mantle')
+  await click('Price')
+  await visible('Fictional example')
+  assert.equal(reads, 0)
+  await click('Inspect clipboard')
+  await visible('Original text')
+  await click('Price')
+  await visible('Live pricing unavailable')
+  assert.equal(await run('document.body.textContent.includes("Fictional example")'), false)
+  assert.equal(reads, 1)
+  await click('Clear')
+  await visible('Try example')
+  await click('Paste text')
+  await until(() => run('!!document.querySelector("textarea")'), 'paste field')
+  win.webContents.insertText('x'.repeat(33000))
+  await visible('Item too long')
+  await run('document.querySelector("textarea").select()')
+  win.webContents.insertText('invalid')
+  await until(() => run('document.querySelector("textarea").value === "invalid"'), 'replacement')
+  await click('Inspect text')
+  await visible('Copy a single English item')
+  await click('Paste text')
+  await until(() => run('!!document.querySelector("textarea")'), 'paste field')
+  await win.webContents.insertText(example)
+  await visible('Inspect text')
+  await click('Inspect text')
+  await visible('Azure Mantle')
+  await click('Price')
+  await visible('Live pricing unavailable')
+  assert.equal(await run('document.body.textContent.includes("Fictional example")'), false)
+  await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))')
+  await until(() => !win.isVisible(), 'hidden window')
+  assert.equal(reads, 1)
+  const second = spawn(process.execPath, [__filename, profile, 'second'], { stdio: 'inherit' })
+  const code = await new Promise((resolve, reject) => {
+    second.once('exit', resolve)
+    second.once('error', reject)
+  })
+  assert.equal(code, 0)
+  await until(() => win.isVisible(), 'second launch restoring panel')
+  assert.equal(BrowserWindow.getAllWindows().length, 1)
+  assert.equal(reads, 1)
+  console.log('Desktop checks passed')
+}
+function fail(error) { console.error(error); app.exit(1) }
+setTimeout(() => fail(Error('Desktop timeout')), 25000)
+app.once('browser-window-created', (_, win) => {
+  win.webContents.once('did-finish-load', () => check(win).then(() => app.quit(), fail))
+})
+require('../dist/main/index.js')

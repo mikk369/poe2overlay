@@ -88,9 +88,10 @@ function App() {
         <button onClick={() => edit(!paste)}>{paste ? 'Cancel' : 'Paste text'}</button>
       </div>
       {paste && <section>
-        <textarea autoFocus aria-label="Item text" placeholder="Paste copied item here" maxLength={32768}
+        <textarea autoFocus aria-label="Item text" placeholder="Paste copied item here" maxLength={32769}
           value={draft} onChange={e => write(e.target.value)}/>
-        <button onClick={() => inspect(draft)}>Inspect text</button>
+        {draft.length > 32768 && <p role="alert">Item too long. Replace the paste with a shorter item.</p>}
+        <button disabled={draft.length > 32768} onClick={() => inspect(draft)}>Inspect text</button>
       </section>}
       {error && <p role="alert">{error}</p>}
       {item ? <>
