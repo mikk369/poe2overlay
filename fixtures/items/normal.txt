@@ -1,0 +1,7 @@
+﻿Item Class: Boots
+Rarity: Normal
+Training Boots
+--------
+Armour: 25
+--------
+Item Level: 34

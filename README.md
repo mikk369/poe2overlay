@@ -63,9 +63,17 @@ At least five recent asks are required. Quartiles use linear interpolation. The 
 
 Record sale saves up to 200 manually reported transactions, independent of the estimate. Open Local sale history below the inspector to review or delete all entries. Copy sales.json while the app is closed to export. Clear only clears inspection data.
 
+## Craft sandbox
+
+Try fixtures/items/normal.txt. Open Craft, check the game patch and eligibility yourself, then enter a sell-now value and material costs in one currency. Simulate an Orb of Transmutation on Normal equipment or a Regal Orb on Magic equipment. Each step adds one unknown modifier. Enter hypothetical sale values to compare against selling now. Undo or reset the plan. Leaving Craft discards it.
+
+Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2db.tw/us/Rarity). The patch is user-specified and no live patch check is performed. Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets and belts. Special states and unknown lines block simulation. No precise affix pools, probabilities, tier inference or profit guarantees.
+
 ## Milestone status
 
-- **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items never receive demo prices. Craft is unavailable.
+- **M4 limited simulator.** Manual scenarios only.
+
+- **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items never receive demo prices. Craft supports a limited offline simulation.
 - **M3 manual comparisons.** No automatic listings, relaxed matches or saved worksheets.
 - **M2 manual snapshots.** No live provider or automatic trading. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 

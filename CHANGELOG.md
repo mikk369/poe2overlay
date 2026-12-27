@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Milestone 4 - Offline crafting
+
+- Added basic rarity upgrades, eligibility checks, scenario costs and undo.
+
 ### Milestone 3 - Rare price worksheet
 
 - Added manual exact comparisons, asking quartiles, official trade link, copy ask and local sale journal.
