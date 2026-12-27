@@ -1,0 +1,21 @@
+Item Class: Bows
+Rarity: Rare
+Amber Thread
+Training Bow
+--------
+Quality: +10%
+Sockets: S S
+Item Level: 78
+--------
+Item Level: 80
+Sockets: S
+Quality: uncertain
+--------
+{ Prefix Modifier }
++15 to maximum Life
+{ Unfamiliar Modifier }
++12 to Strength
+{ Suffix Modifier }
++9 to Dexterity
+Resonance Matrix: violet
+Adds 2 to 4 Damage

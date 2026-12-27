@@ -12,10 +12,12 @@
 - An English item parser and inspector for rarity, name, base, class, item level, quality, sockets, stack size, modifiers and item states. Original text and unfamiliar lines remain available for review.
 - A fictional asking-price example available only through **Try example item**.
 - An Electron shell with a sandboxed preload bridge, a React and TypeScript interface built with Vite, and separate item model and parser packages.
-- Nine unit tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
+- Ten unit tests covering parsing, format changes, invalid input, shortcut conflicts and clipboard access.
 - [Development instructions](README.md) and [architecture, coding and GGG compliance guidelines](AGENTS.md).
 
 #### Changed
+
+- Preserved repeated fields for review and stopped advanced modifier labels at unfamiliar headers.
 
 - Cancel clears manual input. Oversized pastes are discarded in full. New inspections and shortcut settings return to the top of the panel.
 

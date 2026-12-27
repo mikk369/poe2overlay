@@ -56,7 +56,7 @@ Only the shortcut is intentionally saved in shortcut.txt under Electron's userDa
 - **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items have no valuation. Craft is unavailable.
 - **M2 and beyond deferred.** No live prices, matching, valuation engine, crafting logic or packaging. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
-Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
+Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
 

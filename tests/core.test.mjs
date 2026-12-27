@@ -30,6 +30,25 @@ test('unknown patch fields remain visible', () => {
   assert.deepEqual(item.states, ['Sanctified'])
 })
 
+test('duplicate fields stay unknown and advanced annotations stop at unfamiliar headers', () => {
+  const raw = fixture('conflict')
+  const item = parseItem(raw)
+  assert.equal(item.raw, raw)
+  assert.equal(item.level, undefined)
+  assert.equal(item.quality, undefined)
+  assert.equal(item.sockets, undefined)
+  assert.deepEqual(item.unknown, [
+    'Quality: +10%', 'Sockets: S S', 'Item Level: 78', 'Item Level: 80',
+    'Sockets: S', 'Quality: uncertain', '{ Unfamiliar Modifier }', 'Resonance Matrix: violet'
+  ])
+  assert.deepEqual(item.modifiers.map(mod => mod.kind),
+    ['prefix', 'unclassified', 'suffix', 'unclassified'])
+  const currency = parseItem(fixture('currency') + '\nStack Size: 8/20')
+  assert.equal(currency.stack, undefined)
+  assert.deepEqual(currency.unknown.filter(line => line.startsWith('Stack Size:')),
+    ['Stack Size: 7/20', 'Stack Size: 8/20'])
+})
+
 test('stack amount is separate from capacity', () => {
   const item = parseItem(fixture('currency'))
   assert.deepEqual(item.stack, {amount:7, capacity:20})
