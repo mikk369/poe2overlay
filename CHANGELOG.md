@@ -17,6 +17,8 @@
 
 #### Changed
 
+- Cancel clears manual input. Oversized pastes are discarded in full. New inspections and shortcut settings return to the top of the panel.
+
 - Shortcut changes replace the settings file only after the new value is written.
 
 - Pinned dependencies and verified a clean Windows install, production build and automated Electron checks.

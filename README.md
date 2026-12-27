@@ -46,7 +46,7 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 
 1. Open the game in windowed or borderless mode. Hover an item and press Ctrl+C yourself.
 2. Press **Ctrl+Shift+I** or use **Inspect clipboard** in the panel or tray. This global shortcut works outside the game too. Each request reads text once. Opening the panel alone does not read anything.
-3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. Use **Original text** to check uncertain results.
+3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. **Cancel** discards your draft. An oversized paste clears the field so a partial item cannot be inspected. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
 Only the shortcut is intentionally saved in shortcut.txt under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.

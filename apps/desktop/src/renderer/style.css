@@ -32,3 +32,5 @@ details { margin-top:14px }
 summary { cursor:pointer }
 pre { white-space:pre-wrap }
 footer span { margin-left:auto }
+button:disabled, button:disabled:hover { cursor:default; opacity:.55; background:#22323b }
+.row, .stats { flex-wrap:wrap }
