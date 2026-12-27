@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { Market, market } from './market'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Bridge, Shortcut } from '../bridge'
@@ -70,12 +71,14 @@ function App() {
   const [item, select] = useState<Item>()
   const [error, report] = useState('')
   const [tab, open] = useState('Item')
+  const [revision, advance] = useState(0)
   const [demo, mark] = useState(false)
 
   function inspect(text: string | null, example = false) {
     toggle(false)
     edit(false)
     panel.current?.scrollTo(0, 0)
+    advance(n => n + 1)
     mark(example)
     open('Item')
     report('')
@@ -113,17 +116,17 @@ function App() {
         <nav>{['Item','Price','Craft'].map(s =>
           <button key={s} aria-pressed={tab === s} onClick={() => open(s)}>{s}</button>)}</nav>
         {tab === 'Item' ? <Details item={item}/> : tab === 'Price' ?
-          <section>Live pricing unavailable.
+          <div key={revision}><section>Live pricing unavailable.
             {quote && <><h2>{quote.source} · {quote.samples} invented listings</h2>
               <strong>{quote.range}</strong>Illustrative asking range only.</>}
-          </section> : <section>Crafting analysis unavailable.</section>}
+          </section>{!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}</div> : <section>Crafting analysis unavailable.</section>}
       </> : <article className="empty">
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
         <p>Hover an item in Path of Exile 2 and press Ctrl+C. Then use the shortcut above or choose Inspect clipboard.</p>
         <button onClick={() => inspect(demoProvider.example, true)}>Try example item →</button>
       </article>}
     </main>
-    <footer>Independent tool · Offline {item && <button onClick={() => { select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
+    <footer>Independent tool · Offline {item && <button onClick={() => { market.clear(); select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

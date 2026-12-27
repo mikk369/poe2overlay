@@ -1,6 +1,6 @@
 # killroy · PoE2 item inspector
 
-Independent Windows 10/11 desktop companion. M1 implements offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
+Independent Windows 10/11 desktop companion. killroy supports offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
 
 ## Quick start on Windows
 
@@ -51,10 +51,14 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 
 Only the shortcut is intentionally saved in shortcut.txt under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
 
+## Currency and unique observations
+
+In Price, enter the league and exact variant including state. Add a manually checked aggregate, local observation time, sample count and price per item. Optional rates mean units received per one quoted unit from the same observation. Save to see per-item and stack totals. Five samples and a one-hour freshness window are conservative app defaults. Missing rates stay blank. The session cache holds up to 24 exact matches. Re-enter the league and variant to recall a match. Clear or quit to erase saved observations. No remote proxy is configured.
+
 ## Milestone status
 
-- **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items have no valuation. Craft is unavailable.
-- **M2 and beyond deferred.** No live prices, matching, valuation engine, crafting logic or packaging. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
+- **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items never receive demo prices. Craft is unavailable.
+- **M2 manual snapshots.** No live provider or automatic trading. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 

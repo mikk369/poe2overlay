@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Milestone 2 - Currency and unique observations
+
+- Manual session cache, exact matching, freshness checks, conversion and stack totals.
+
 ### Milestone 1 — Offline item inspection
 
 #### Added
