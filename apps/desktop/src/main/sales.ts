@@ -1,4 +1,4 @@
-﻿import { readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs'
+﻿import { readFileSync, renameSync, writeFileSync, rmSync, statSync } from 'node:fs'
 import type { Sale } from '../bridge'
 
 export function validAmount(amount: unknown, unit: unknown) {
@@ -16,6 +16,7 @@ export function validSale(value: unknown): value is Sale {
 export function journal(file:string) {
   function list():Sale[] {
     try {
+      if (statSync(file).size > 512000) throw Error('Oversized journal')
       const rows: unknown = JSON.parse(readFileSync(file,'utf8'))
       if (!Array.isArray(rows) || rows.length > 200 || !rows.every(validSale)) throw Error('Invalid journal')
       return rows
@@ -31,9 +32,11 @@ export function journal(file:string) {
     rows.unshift(row)
     const temp = file + '.tmp'
     try {
+      rmSync(temp,{force:true})
       writeFileSync(temp, JSON.stringify(rows), {flag:'wx'})
       renameSync(temp,file)
     } catch {
+      rmSync(temp,{force:true})
       throw Error('Could not save sale')
     }
     return rows

@@ -2,6 +2,14 @@
 
 Independent Windows 10/11 desktop companion. killroy supports offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
 
+## Windows x64 private beta
+
+For a local build run `npm.cmd ci` and `npm.cmd run package:win`. Launch `.cache\beta\killroy-win32-x64\killroy.exe`. Keep the whole folder together. Quit before rebuilding. The generated folder is ignored by Git. This is an unsigned local test build with no installer, telemetry or update service. Do not distribute it as a signed release.
+
+Use the tray Diagnostics command for runtime version, display scale, shortcut status and rules version. It does not collect clipboard text. On monitor changes and when shown, the panel fits to the current work area. Physical multi-monitor, DPI and in-game focus checks remain manual.
+
+To remove the app, quit from the tray and remove the generated folder. For a full reset, back up any wanted sales, then remove the killroy profile under %APPDATA%. An old facet-inspector shortcut can still be imported if its original file remains. User records are local unencrypted JSON.
+
 ## Quick start on Windows
 
 Open PowerShell in the project folder (the folder containing `package.json`). If you already built killroy, run
@@ -71,17 +79,19 @@ Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2
 
 ## Milestone status
 
-- **M4 limited simulator.** Manual scenarios only.
+- **M1** Offline item inspection, tray and shortcuts. Choose Try example item for fictional prices.
+- **M2** Manual aggregate snapshots. No live backend or automatic trading.
+- **M3** Manual exact comparisons. No automatic listings, relaxed matches or saved worksheets.
+- **M4** Limited simulator and manual scenarios.
+- **M5** Local unsigned Windows package and diagnostics. Signing, real-game testing and resource profiling are pending.
 
-- **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items never receive demo prices. Craft supports a limited offline simulation.
-- **M3 manual comparisons.** No automatic listings, relaxed matches or saved worksheets.
-- **M2 manual snapshots.** No live provider or automatic trading. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
+See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
 
-After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It tests shortcut conflicts, replacement and recovery after restart using the default shortcut and a temporary Ctrl+Alt combination. The test invokes tray menu callbacks, checks close-to-tray behavior, and renders synthetic markup as text at two window sizes. It removes its profile after exit.
+After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It tests shortcut conflicts, replacement and recovery after restart using the default shortcut and a temporary Ctrl+Alt combination. The test invokes tray menu callbacks, checks close-to-tray behavior, and renders synthetic markup as text at two window sizes. It exercises currency conversion, rare comparisons, sale deletion and craft undo, then removes its profile after exit.
 
 ## Windows acceptance checks still required
 

@@ -123,7 +123,12 @@ function App() {
           <div key={revision}><section>Live pricing unavailable.
             {quote && <><h2>{quote.source} · {quote.samples} invented listings</h2>
               <strong>{quote.range}</strong>Illustrative asking range only.</>}
-          </section>{!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}{!demo && eligible(item) && <Rare item={item} saved={() => reloadSales(n => n+1)}/>}</div> : <Craft key={revision} item={item}/>}
+          </section>
+          {!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}
+          {!demo && eligible(item) && <Rare item={item} saved={() => reloadSales(n => n+1)}/>}
+          {!demo && !eligible(item) && !['Unique','Currency'].includes(item.rarity) &&
+            <p>No worksheet for this class, rarity or identification state.</p>}
+          </div> : <Craft key={revision} item={item}/>}
       </> : <article className="empty">
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
         <p>Hover an item in Path of Exile 2 and press Ctrl+C. Then use the shortcut above or choose Inspect clipboard.</p>
@@ -131,7 +136,7 @@ function App() {
       </article>}
       <Sales key={salesVersion}/>
     </main>
-    <footer>Independent tool · Offline {item && <button onClick={() => { market.clear(); select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
+    <footer>Independent tool · Offline {(item || error) && <button onClick={() => { report(''); market.clear(); select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

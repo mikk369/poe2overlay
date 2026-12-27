@@ -1,6 +1,7 @@
+import { fit } from './bounds'
 import { journal, validAmount } from './sales'
 import { captureOnce } from './capture'
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, shell, nativeImage, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, screen, dialog, shell, nativeImage, Tray } from 'electron'
 import { readFileSync } from 'node:fs'
 import { saveShortcut } from './save-shortcut'
 import { join } from 'node:path'
@@ -23,6 +24,7 @@ else app.whenReady().then(async () => {
   const web = win.webContents
   web.setWindowOpenHandler(() => ({ action: 'deny' }))
   web.on('will-navigate', event => event.preventDefault())
+  web.session.setPermissionCheckHandler(() => false)
   web.session.setPermissionRequestHandler((_web, _permission, respond) => respond(false))
   win.on('close', event => {
     if (!quitting) {
@@ -30,8 +32,19 @@ else app.whenReady().then(async () => {
       win.hide()
     }
   })
+  function refit() {
+    if (win.isDestroyed() || win.isMinimized()) return
+    const bounds = win.getBounds()
+    const {workArea} = screen.getDisplayMatching(bounds)
+    const target = fit(bounds, workArea)
+    if (target.x !== bounds.x || target.y !== bounds.y ||
+        target.width !== bounds.width || target.height !== bounds.height) win.setBounds(target)
+  }
+  screen.on('display-removed', refit)
+  screen.on('display-metrics-changed', refit)
   function show() {
     if (win.isMinimized()) win.restore()
+    refit()
     win.show()
     win.focus()
   }
@@ -105,6 +118,15 @@ else app.whenReady().then(async () => {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show inspector', click: show },
     { label: 'Inspect clipboard', click: inspect },
+    { label: 'Diagnostics', click: () => {
+      const display = screen.getDisplayMatching(win.getBounds())
+      void dialog.showMessageBox({
+        title:'killroy diagnostics', message:'killroy ' + app.getVersion(),
+        detail:['Electron ' + process.versions.electron, 'Display scale ' + display.scaleFactor,
+          'Shortcut ' + (keys.settings().active ? 'active' : 'inactive'),
+          'Manual market data only', 'Craft rules v1'].join('\n')
+      })
+    } },
     { label: 'Hide', click: () => win.hide() },
     { type: 'separator' }, { label: 'Quit killroy', click: () => app.quit() }
   ]))

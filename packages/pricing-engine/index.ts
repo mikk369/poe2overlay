@@ -1,7 +1,12 @@
 ﻿import type { Item } from '../item-model/index.ts'
+const equipment = new Set([
+  'Body Armours','Boots','Gloves','Helmets','Bows','Rings','Amulets','Belts','Quivers',
+  'Shields','Foci','Wands','Staves','Quarterstaves','Crossbows','Spears','Sceptres',
+  'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans'
+])
 export function eligible(item:Item) {
   return item.rarity === 'Rare' && !!item.category && !!item.base && !item.stack &&
-    !item.states.includes('Unidentified') && !/currency|waystones?|tablets?|maps?|gems?/i.test(item.category)
+    !item.states.includes('Unidentified') && equipment.has(item.category)
 }
 
 export function estimate(text:string, observed:number, now:number) {

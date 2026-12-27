@@ -10,7 +10,7 @@ export function useTime() {
     const timer = setInterval(() => tick(Date.now()), 15000)
     return () => clearInterval(timer)
   }, [])
-  return now
+  return Math.max(now, Date.now())
 }
 
 export function Market({ item }: {item: Item}) {
@@ -21,7 +21,7 @@ export function Market({ item }: {item: Item}) {
     <p>Use a single source and observation time. Check rolls, sockets and state. Aggregates cannot predict a sale.</p>
     <label>League<input maxLength={60} value={league} onChange={e => setLeague(e.target.value)}/></label>
     <label>Exact variant and state<input maxLength={120} value={variant} onChange={e => setVariant(e.target.value)}/></label>
-    {key ? <Observation key={key} id={key} count={item.stack?.amount ?? 1}/> :
+    {key ? <Observation key={key} id={key} count={item.rarity === 'Unique' ? 1 : item.stack!.amount}/> :
       <p>Requires league, variant, class and an identified unique with base or currency with stack size.</p>}
   </section>
 }

@@ -13,7 +13,7 @@ export type Snapshot = {
 
 export function identity(item: Item, league: string, variant: string) {
   if (!league.trim() || !variant.trim() || !item.category || item.states.includes('Unidentified')) return
-  if (item.rarity === 'Unique' && item.base)
+  if (item.rarity === 'Unique' && item.base && !item.stack)
     return JSON.stringify([league.trim(), variant.trim(), item.raw.trim().replaceAll('\r','')])
   if (item.rarity === 'Currency' && item.stack)
     return JSON.stringify([league.trim(), variant.trim(), item.category, item.rarity, item.name,

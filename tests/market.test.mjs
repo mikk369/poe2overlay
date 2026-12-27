@@ -22,3 +22,14 @@ test('conversions require valid evidence and never invent a missing rate', () =>
     assert.deepEqual(totals({...s,...entry},7,2),[])
   assert.deepEqual(totals(s,7,3600001),[])
 })
+
+test('unique observations require identified base and identical rolls',()=>{
+  const text = 'Item Class: Rings\nRarity: Unique\nTwilight\nIron Ring\n--------\n+15 to Strength'
+  const item = parseItem(text)
+  const key = identity(item,'Test','standard')
+  assert.ok(key)
+  assert.notEqual(key,identity(parseItem(text.replace('15','18')),'Test','standard'))
+  assert.equal(identity({...item,base:undefined},'Test','standard'), undefined)
+  assert.equal(identity({...item,states:['Unidentified']},'Test','standard'), undefined)
+  assert.equal(identity({...item,stack:{amount:2,capacity:4}},'Test','standard'), undefined)
+})

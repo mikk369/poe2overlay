@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Milestone 5 - Windows private beta
+
+- Added unsigned x64 packaging with Electron fuse restrictions, work-area fitting and local tray diagnostics.
+- Expanded desktop checks for currency, rare listings, sales and crafting.
+
 ### Milestone 4 - Offline crafting
 
 - Added basic rarity upgrades, eligibility checks, scenario costs and undo.
@@ -38,6 +43,6 @@
 
 #### Known limitations
 
-- Imported items have no price estimates. Live market data and crafting analysis are outside this milestone.
+- No live market data. Manual quotes and craft scenarios depend on user-provided evidence.
 - Parser tests use synthetic samples. Unmarked modifiers and unfamiliar item formats may need manual review.
 - Manual [Windows acceptance checks](README.md#windows-acceptance-checks-still-required) remain unverified.
