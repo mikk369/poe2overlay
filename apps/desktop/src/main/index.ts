@@ -46,7 +46,17 @@ else app.whenReady().then(async () => {
   try {
     const saved = readFileSync(file, 'utf8')
     if (validKey(saved)) initial = saved
-  } catch { /* First run uses the default. */ }
+  } catch (error) {
+    // Only consult the previous profile on first launch with the standard data path.
+    const appData = app.getPath('appData')
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' &&
+        app.getPath('userData') === join(appData, 'killroy')) {
+      try {
+        const previous = readFileSync(join(appData, 'facet-inspector', 'shortcut.txt'), 'utf8')
+        if (validKey(previous)) initial = previous
+      } catch { /* No previous shortcut. */ }
+    }
+  }
 
   function trusted(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) {
     if (event.sender !== web || event.senderFrame !== web.mainFrame ||
@@ -66,13 +76,13 @@ else app.whenReady().then(async () => {
     if (distance <= 15 && distance >= 6) pixels.writeUInt32LE(0xff74e1c0, (y * 32 + x) * 4)
   }
   tray = new Tray(nativeImage.createFromBitmap(pixels, { width: 32, height: 32 }))
-  tray.setToolTip('Facet - Item inspector')
+  tray.setToolTip('killroy - Item inspector')
   tray.on('click', show)
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show inspector', click: show },
     { label: 'Inspect clipboard', click: inspect },
     { label: 'Hide', click: () => win.hide() },
-    { type: 'separator' }, { label: 'Quit Facet', click: () => app.quit() }
+    { type: 'separator' }, { label: 'Quit killroy', click: () => app.quit() }
   ]))
   app.on('second-instance', show)
   show()

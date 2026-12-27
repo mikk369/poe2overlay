@@ -1,10 +1,10 @@
-# Facet · PoE2 item inspector
+# killroy · PoE2 item inspector
 
 Independent Windows 10/11 desktop companion. M1 implements offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
 
 ## Quick start on Windows
 
-Open PowerShell in the project folder (the folder containing `package.json`). If you already built Facet, run
+Open PowerShell in the project folder (the folder containing `package.json`). If you already built killroy, run
 
 ```powershell
 npm.cmd start
@@ -21,8 +21,8 @@ npm.cmd run dev
 
 1. Select **Try example item**. Look for **Azure Mantle**, item level **78**, quality **15%** and **Corrupted**.
 2. Select **Price** to see a fictional example. Select **Clear** to return to the start.
-3. Open [the sample item](fixtures/items/example.txt) in a text editor. Press **Ctrl+A**, then **Ctrl+C**. In Facet, click **Inspect clipboard**. The same item should appear. This time **Price** should say **Live pricing unavailable**.
-4. With Facet focused, press **Esc** to hide it. Click its diamond icon in the Windows notification area to reopen it. Check hidden icons if needed. To exit completely, right-click the icon and choose **Quit Facet**.
+3. Open [the sample item](fixtures/items/example.txt) in a text editor. Press **Ctrl+A**, then **Ctrl+C**. In killroy, click **Inspect clipboard**. The same item should appear. This time **Price** should say **Live pricing unavailable**.
+4. With killroy focused, press **Esc** to hide it. Click its diamond icon in the Windows notification area to reopen it. Check hidden icons if needed. To exit completely, right-click the icon and choose **Quit killroy**.
 
 Ready to try a real item? Follow [Inspect an item](#inspect-an-item).
 
@@ -49,7 +49,7 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
-Only the shortcut is intentionally saved in shortcut.txt under Electron's userData folder (normally %APPDATA%\facet-inspector). Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
+Only the shortcut is intentionally saved in shortcut.txt under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
 
 ## Milestone status
 

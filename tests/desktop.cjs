@@ -7,7 +7,7 @@ const { setTimeout: delay } = require('node:timers/promises')
 
 const { spawnSync, spawn } = require('node:child_process')
 if (!process.versions.electron) {
-  const profile = mkdtempSync(join(tmpdir(), 'facet-test-'))
+  const profile = mkdtempSync(join(tmpdir(), 'killroy-test-'))
   try {
     const child = spawnSync(require('electron'), [__filename, profile], { stdio: 'inherit', timeout: 40000 })
     if (child.error) throw child.error
@@ -42,6 +42,8 @@ async function check(win) {
   const visible = label => until(() => run('document.body.textContent.includes(' + JSON.stringify(label) + ')'), label)
   const click = label => run('[...document.querySelectorAll("button")].find(b => b.innerText.startsWith(' + JSON.stringify(label) + ')).click()')
   await visible('Try example')
+  assert.ok(win.getTitle().startsWith('killroy'))
+  assert.ok(await run('document.querySelector("header b").textContent.includes("killroy")'))
   assert.equal(BrowserWindow.getAllWindows().length, 1)
   assert.equal(win.isAlwaysOnTop(), true)
   assert.equal(await run('typeof require'), 'undefined')

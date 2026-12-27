@@ -7,8 +7,8 @@ import { parseItem } from '../../../../packages/item-parser'
 import { demoProvider } from '../../../../packages/mock-provider'
 import './style.css'
 
-declare global { interface Window { facet: Bridge } }
-const api = window.facet
+declare global { interface Window { killroy: Bridge } }
+const api = window.killroy
 
 function Settings({ current, update }: { current: Shortcut, update: (result: Shortcut) => void }) {
   const [prefix, setPrefix] = useState(current.key.slice(0, -2))
@@ -76,7 +76,7 @@ function App() {
   }, [])
   const quote = demo && item ? demoProvider.quote(item.raw) : null
   return <>
-    <header><b>◇ &nbsp; FACET</b><span>ITEM INSPECTOR</span>
+    <header><b>◇ &nbsp; killroy</b><span>ITEM INSPECTOR</span>
       <button onClick={() => toggle(!settings)}>{settings ? 'Done' : 'Hotkey'}</button>
       <button aria-label="Hide inspector" onClick={api.hide}>×</button></header>
     <main>

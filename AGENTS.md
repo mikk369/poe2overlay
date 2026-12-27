@@ -1,4 +1,4 @@
-# Facet development guide
+# killroy development guide
 
 Read PoE2_Overlay_Research_and_Development_Plan.md before changing scope. Work on M1 only until the user authorizes the next milestone. Keep README progress and limitations current.
 

@@ -1,4 +1,4 @@
-# Facet changelog
+# killroy changelog
 
 ## Unreleased
 
@@ -7,7 +7,7 @@
 #### Added
 
 - A resizable, always-on-top Windows panel with tray controls and Escape to hide.
-- A configurable global inspection shortcut, defaulting to **Ctrl+Shift+I**. Facet saves the shortcut locally and keeps the previous binding if a replacement fails.
+- A configurable global inspection shortcut, defaulting to **Ctrl+Shift+I**. killroy saves the shortcut locally and keeps the previous binding if a replacement fails.
 - One clipboard read per inspection request and a manual paste option. Opening the panel leaves the clipboard unread.
 - An English item parser and inspector for rarity, name, base, class, item level, quality, sockets, stack size, modifiers and item states. Original text and unfamiliar lines remain available for review.
 - A fictional asking-price example available only through **Try example item**.

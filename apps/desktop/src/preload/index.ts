@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Bridge } from '../bridge'
 
-contextBridge.exposeInMainWorld('facet', {
+contextBridge.exposeInMainWorld('killroy', {
   hide: () => ipcRenderer.send('hide'),
   inspect: () => ipcRenderer.send('inspect'),
   settings: () => ipcRenderer.invoke('settings'),
