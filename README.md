@@ -49,15 +49,24 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. **Cancel** discards your draft. An oversized paste clears the field so a partial item cannot be inspected. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
-Only the shortcut is intentionally saved in shortcut.txt under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
+The shortcut in shortcut.txt and explicitly recorded sales in sales.json are saved under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access, game automation or market requests.
 
 ## Currency and unique observations
 
 In Price, enter the league and exact variant including state. Add a manually checked aggregate, local observation time, sample count and price per item. Optional rates mean units received per one quoted unit from the same observation. Save to see per-item and stack totals. Five samples and a one-hour freshness window are conservative app defaults. Missing rates stay blank. The session cache holds up to 24 exact matches. Re-enter the league and variant to recall a match. Clear or quit to erase saved observations. No remote proxy is configured.
 
+## Rare price worksheet
+
+Inspect a rare equipment item and choose Price. Enter league, variant and state, then select matching properties. Open official trade and reproduce those filters manually. Use one currency and one independent listing per line, for example `listingA 2.5`. Enter when you checked the listings and confirm your matches. The worksheet resets when you leave Price or change constraints. No listings are fetched.
+
+At least five recent asks are required. Quartiles use linear interpolation. The worksheet suppresses estimates for a threefold deviation from median or an upper quartile over twice the lower quartile. These checks cannot detect coordinated pricing. Evidence labels describe sample size and spread, never likelihood of sale. Copy ask writes your chosen amount to the clipboard.
+
+Record sale saves up to 200 manually reported transactions, independent of the estimate. Open Local sale history below the inspector to review or delete all entries. Copy sales.json while the app is closed to export. Clear only clears inspection data.
+
 ## Milestone status
 
 - **M1 implemented, automated desktop checks passed, manual checks pending.** Single always-on-top panel, tray, configurable shortcut, isolated preload, manual inputs, parser and inspector. Try example item → Price shows fictional fixture data. Imported items never receive demo prices. Craft is unavailable.
+- **M3 manual comparisons.** No automatic listings, relaxed matches or saved worksheets.
 - **M2 manual snapshots.** No live provider or automatic trading. See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. Unmarked modifiers are heuristic. Numeric tokens may include bounds. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.

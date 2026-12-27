@@ -2,6 +2,11 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { Bridge } from '../bridge'
 
 contextBridge.exposeInMainWorld('killroy', {
+  trade: () => ipcRenderer.invoke('trade'),
+  copyAsk: (amount, unit) => ipcRenderer.invoke('ask', amount, unit),
+  sales: () => ipcRenderer.invoke('sales'),
+  record: sale => ipcRenderer.invoke('record',sale),
+  eraseSales: () => ipcRenderer.invoke('eraseSales'),
   hide: () => ipcRenderer.send('hide'),
   inspect: () => ipcRenderer.send('inspect'),
   settings: () => ipcRenderer.invoke('settings'),

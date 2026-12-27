@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { Rare, Sales } from './rare'
+import { eligible } from '../../../../packages/pricing-engine'
 import { Market, market } from './market'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -71,6 +73,7 @@ function App() {
   const [item, select] = useState<Item>()
   const [error, report] = useState('')
   const [tab, open] = useState('Item')
+  const [salesVersion, reloadSales] = useState(0)
   const [revision, advance] = useState(0)
   const [demo, mark] = useState(false)
 
@@ -119,12 +122,13 @@ function App() {
           <div key={revision}><section>Live pricing unavailable.
             {quote && <><h2>{quote.source} · {quote.samples} invented listings</h2>
               <strong>{quote.range}</strong>Illustrative asking range only.</>}
-          </section>{!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}</div> : <section>Crafting analysis unavailable.</section>}
+          </section>{!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}{!demo && eligible(item) && <Rare item={item} saved={() => reloadSales(n => n+1)}/>}</div> : <section>Crafting analysis unavailable.</section>}
       </> : <article className="empty">
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
         <p>Hover an item in Path of Exile 2 and press Ctrl+C. Then use the shortcut above or choose Inspect clipboard.</p>
         <button onClick={() => inspect(demoProvider.example, true)}>Try example item →</button>
       </article>}
+      <Sales key={salesVersion}/>
     </main>
     <footer>Independent tool · Offline {item && <button onClick={() => { market.clear(); select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
   </>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Milestone 3 - Rare price worksheet
+
+- Added manual exact comparisons, asking quartiles, official trade link, copy ask and local sale journal.
+
 ### Milestone 2 - Currency and unique observations
 
 - Manual session cache, exact matching, freshness checks, conversion and stack totals.

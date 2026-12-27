@@ -1,5 +1,6 @@
+import { journal, validAmount } from './sales'
 import { captureOnce } from './capture'
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, shell, nativeImage, Tray } from 'electron'
 import { readFileSync } from 'node:fs'
 import { saveShortcut } from './save-shortcut'
 import { join } from 'node:path'
@@ -68,6 +69,28 @@ else app.whenReady().then(async () => {
   ipcMain.handle('change', (event, key: unknown) => { if (!trusted(event)) throw Error('Invalid sender'); return keys.change(key) })
   ipcMain.on('hide', event => { if (trusted(event)) win.hide() })
   ipcMain.on('inspect', event => { if (trusted(event)) inspect() })
+
+  const sales = journal(join(app.getPath('userData'), 'sales.json'))
+  ipcMain.handle('trade', event => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return shell.openExternal('https://www.pathofexile.com/trade2')
+  })
+  ipcMain.handle('ask', (event, amount:unknown, unit:unknown) => {
+    if (!trusted(event) || !validAmount(amount, unit)) throw Error('Invalid price')
+    clipboard.writeText(String(amount) + ' ' + unit)
+  })
+  ipcMain.handle('sales', event => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return sales.list()
+  })
+  ipcMain.handle('record', (event, row:unknown) => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return sales.add(row)
+  })
+  ipcMain.handle('eraseSales', event => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return sales.clear()
+  })
 
   keys.change(initial, false)
   await win.loadFile(page)
