@@ -1,6 +1,6 @@
 # killroy development guide
 
-Read PoE2_Overlay_Research_and_Development_Plan.md before changing scope. Current work is authorized through M3. Wait for the user to authorize the next milestone. Keep README progress and limitations current.
+Read PoE2_Overlay_Research_and_Development_Plan.md before changing scope. Current work is authorized through M4. Wait for the user to authorize the next milestone. Keep README progress and limitations current.
 
 After each completed phase or work item, update CHANGELOG.md, run the checks below, commit the relevant changes, push to the tracked branch and verify the remote commit. Leave unrelated changes untouched. Report any failed checks or blocked pushes.
 

@@ -53,3 +53,10 @@ section nav { margin-top:16px }
 .filter-summary { padding:10px; background:#10171c; border-radius:6px; color:#bcd1d9 }
 .ask-choices button { flex:1; min-width:0; padding:6px 3px; font-size:12px }
 .ask-choices strong { font-size:15px; overflow-wrap:anywhere }
+.craft-outcomes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.plan-actions { margin-top:12px }
+.craft-table { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.craft-table th, .craft-table td { text-align:right; padding:6px 2px; border-bottom:1px solid #35454e }
+.craft-table th:first-child { width:46%; text-align:left }
+.craft-table tbody th { color:#bcd1d9; font-weight:400 }
+.material-price { border-bottom:1px solid #35454e; padding:6px 0 }

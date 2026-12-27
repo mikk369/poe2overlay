@@ -151,7 +151,7 @@ function App() {
           {!demo && eligible(item) && <Rare item={item} saved={() => reloadSales(n => n+1)}/>}
           {!demo && !eligible(item) && !['Unique','Currency'].includes(item.rarity) &&
             <p>No worksheet for this class, rarity or identification state.</p>}
-          </div> : <Craft key={revision} item={item}/>}
+          </div> : <Craft key={revision} item={item} connected={connected && !demo}/>}
       </> : <article className="empty">
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
         <p>Hover an item in Path of Exile 2 and press Ctrl+C. Then use the shortcut above or choose Inspect clipboard.</p>

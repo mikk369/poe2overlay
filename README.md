@@ -129,16 +129,34 @@ Record sale saves up to 200 manually reported transactions, independent of the e
 
 ## Craft sandbox
 
-Try fixtures/items/normal.txt. Open Craft, check the game patch and eligibility yourself, then enter a sell-now value and material costs in one currency. Simulate an Orb of Transmutation on Normal equipment or a Regal Orb on Magic equipment. Each step adds one unknown modifier. Enter hypothetical sale values to compare against selling now. Undo or reset the plan. Leaving Craft discards it.
+Try the [Normal boots](fixtures/items/normal.txt), [Magic boots](fixtures/items/magic-craft.txt) or [Rare ring](fixtures/items/rare-craft.txt). Open **Craft** to inspect the copied modifiers and plan two alternatives. The simulator makes no changes in game.
 
-Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2db.tw/us/Rarity). The patch is user-specified and no live patch check is performed. Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets and belts. Special states and unknown lines block simulation. No precise affix pools, probabilities, tier inference or profit guarantees.
+1. Enter the patch you checked and confirm the item is complete and eligible under standard rules. Choose one currency and enter your sell-now estimate. The patch and currency lock with the first step. There is no automatic patch check.
+2. Select a material, enter its positive cost and choose **Simulate step**. With the optional [economy backend](#optional-poeninja-aggregates), open **Check material prices**, load leagues, choose a league and select **Check costs**. The exchange reference shows observation time, volume and available conversions. It never fills or updates costs. Use the same league and observation period for both paths.
+3. Enter hypothetical downside and upside sale amounts. Switch to **Path B** to try another route. **Undo** and **Clear path** affect only the selected path. Any step change clears its sale assumptions. Leaving Craft, inspecting another item or resetting discards both plans.
+4. Compare material totals and break-even sales. If selling now would bring 8 Chaos and materials cost 2, the crafted item needs to sell for 10 to break even. Selling for 5 loses 5 versus selling now. Selling for 12 gains 2. An unchanged sale price loses the material cost. The table assumes a buyer at the entered price.
+5. In **After-sale calculation**, enter actual materials and gross sale for net proceeds after materials. Enter the acquisition cost too for realized profit. The calculation stays in memory and does not write to the sale journal.
+
+Enter up to nine whole digits and five decimal places. Use zero for an explicit total loss or a known zero acquisition cost. Blank values remain unknown. Calculations use integer increments of 0.00001.
+
+Rules v2 cover a subset of [currency effects](https://poe2db.tw/us/Rarity) and [standard affix limits](https://poe2db.tw/us/Item_Rarity), reviewed December 27, 2026.
+
+| Starting rarity | Material | Result in this simulator |
+|---|---|---|
+| Normal | Orb of Transmutation | Magic with one modifier |
+| Normal | Orb of Alchemy | Rare with four modifiers |
+| Magic | Orb of Augmentation | One additional modifier if a slot is open |
+| Magic | Regal Orb | Rare with one additional modifier |
+| Rare | Exalted Orb | One additional modifier if a slot is open |
+
+Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets and belts. The planner requires a known item level. Special states, unsupported modifier types and unknown lines block simulation. Each advanced prefix or suffix header counts once, including multi-line modifiers. Implicits consume no slots. Standard Magic items have one slot of each kind and Rare items have three of each. Unknown rolls produce ranges when either side is possible. Without a reliable count, Magic items allow only the Regal transition and Rare items have no supported steps. Verify all copied headers and limits yourself. Omens, special limits, exact rolls, tiers, probabilities and expected profits are outside this model.
 
 ## Milestone status
 
 - **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
 - **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. No automatic listings or saved worksheets. In-game matching and calibration against real sales remain unverified.
-- **M4** Limited simulator and manual scenarios.
+- **M4** Five currency actions, affix slot ranges, two craft paths, optional material quotes and manual sale scenarios. Patch eligibility and sale values require player verification.
 - **M5** Local unsigned Windows package and diagnostics. Signing, real-game testing and resource profiling are pending.
 
 See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
@@ -146,6 +164,8 @@ See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development r
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. The inspector also flags empty modifier headers, malformed number grouping and modifier values outside the safe integer range. It reads English thousands separators and keeps both ends of ranges such as `10-20` and `-5--2`. Unmarked modifiers are heuristic. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
+
+Craft checks compare both paths at minimum width, exercise undo and reset, reject reversed sale ranges, verify profit without saving a sale and confirm that optional material quotes leave entered costs intact.
 
 The rare worksheet checks cover separate exact and range samples, invalid bounds, resetting on league changes, asking-price selection, a simulated clipboard write and the minimum panel width.
 

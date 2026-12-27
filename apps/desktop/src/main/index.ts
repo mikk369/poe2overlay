@@ -140,7 +140,7 @@ else app.whenReady().then(async () => {
         title:'killroy diagnostics', message:'killroy ' + app.getVersion(),
         detail:['Electron ' + process.versions.electron, 'Display scale ' + display.scaleFactor,
           'Shortcut ' + (keys.settings().active ? 'active' : 'inactive'),
-          economy.enabled ? 'Economy service configured' : 'Manual market data only', 'Craft rules v1'].join('\n')
+          economy.enabled ? 'Economy service configured' : 'Manual market data only', 'Craft rules v2'].join('\n')
       })
     } },
     { label: 'Hide', click: () => win.hide() },

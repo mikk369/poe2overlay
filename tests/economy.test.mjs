@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { parseItem } from '../packages/item-parser/index.ts'
 import { boundedJson, hour, validCatalog } from '../packages/market-providers/catalog.ts'
 import { normalize } from '../packages/market-providers/ninja.ts'
-import { aggregate, supported } from '../packages/market-providers/match.ts'
+import { aggregate, materialQuote, supported } from '../packages/market-providers/match.ts'
 import { overviewCache } from '../apps/economy-service/cache.ts'
 import { economyServer, withLocalEconomy } from '../apps/economy-service/server.ts'
 import { economyClient } from '../apps/desktop/src/main/economy.ts'
@@ -35,6 +35,17 @@ test('exchange volumes are separate from listing counts, conversions use the sup
     assert.ok(aggregate(currency,{...catalog,rows:[{...catalog.rows[0],...patch}]},'',now).error)
   for (const patch of [{states:['Corrupted']},{stack:undefined},{category:undefined},{rarity:'Rare'}])
     assert.deepEqual(supported({...currency,...patch}),[])
+})
+
+test('craft costs use one plain currency with volume and a fresh observation', () => {
+  const name = 'Orb of Transmutation'
+  const {row,amounts} = materialQuote(name,catalog,now)
+  assert.deepEqual(amounts.find(a => a.unit === 'Chaos'),{unit:'Chaos',each:1.25,total:1.25})
+  for (const patch of [{volume:undefined},{base:'Boots'},{variant:'special'},{corrupted:false}])
+    assert.ok(materialQuote(name,{...catalog,rows:[{...row,...patch}]},now).error)
+  assert.ok(materialQuote(name,{...catalog,category:'Runes'},now).error)
+  assert.match(materialQuote(name,{...catalog,rows:[row,row]},now).error,/Ambiguous/)
+  assert.match(materialQuote(name,catalog,now+hour).error,/Stale/)
 })
 
 test('a reference orb keeps its exact stack size despite rounded exchange prices', () => {

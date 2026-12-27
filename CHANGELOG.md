@@ -7,9 +7,13 @@
 - Added unsigned x64 packaging with Electron fuse restrictions, work-area fitting and local tray diagnostics.
 - Expanded desktop checks for currency, rare listings, sales and crafting.
 
-### Milestone 4 - Offline crafting
+### Milestone 4 - Craft inspector and simulator
 
 - Added basic rarity upgrades, eligibility checks, scenario costs and undo.
+- Added Orb of Alchemy, Orb of Augmentation and Exalted Orb actions. Grouped modifier headers determine open slots. Unknown rolls show possible prefix and suffix ranges.
+- Added two independent paths with shared patch, currency and sell-now value. Compare material totals, break-even sales and gains or losses. Calculate realized profit separately without storing a sale.
+- Added optional on-demand poe.ninja currency references through the existing backend. Manual cost entry works offline.
+- Added synthetic Magic and Rare fixtures and tests for uncertain affixes, invalid steps, decimal amounts, missing data and both desktop paths.
 
 ### Milestone 3 - Rare price worksheet
 

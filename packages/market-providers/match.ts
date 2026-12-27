@@ -26,9 +26,13 @@ export function supported(item: Item): Category[] {
 
 export function matches(item: Item, catalog: Catalog): Row[] {
   if (!supported(item).includes(catalog.category)) return []
-  return catalog.rows.filter(row => row.name === item.name && (item.rarity === 'Unique'
-    ? row.base === item.base && row.corrupted === item.states.includes('Corrupted')
-    : !row.base && row.corrupted === undefined && !row.variant))
+  if (item.rarity === 'Currency') return exchangeRows(item.name, catalog)
+  return catalog.rows.filter(row => row.name === item.name && row.base === item.base &&
+    row.corrupted === item.states.includes('Corrupted'))
+}
+
+function exchangeRows(name:string, catalog:Catalog) {
+  return catalog.rows.filter(row => row.name === name && !row.base && row.corrupted === undefined && !row.variant)
 }
 
 export function freshness(catalog: Catalog, now: number) {
@@ -37,23 +41,32 @@ export function freshness(catalog: Catalog, now: number) {
 }
 
 export function aggregate(item: Item, catalog: Catalog, variant: string, now: number) {
+  const exact = matches(item, catalog).filter(row => (row.variant ?? '') === variant)
+  const count = item.rarity === 'Unique' ? 1 : item.stack?.amount
+  return quote(exact, catalog, count, now)
+}
+
+export function materialQuote(material:string, catalog:Catalog, now:number) {
+  if (catalog.category !== 'Currency') return {error:'Requires a currency overview.'}
+  return quote(exchangeRows(material, catalog), catalog, 1, now)
+}
+
+function quote(exact:Row[], catalog:Catalog, count:number | undefined, now:number) {
   const warning = freshness(catalog, now)
   if (warning) return { error: warning }
-  const exact = matches(item, catalog).filter(row => (row.variant ?? '') === variant)
   if (!exact.length) return { error: 'No matching aggregate for this variant and state.' }
   if (exact.length !== 1) return { error: 'Ambiguous aggregate. Multiple rows match.' }
   const [row] = exact
-  if (item.rarity === 'Unique') {
+  if (catalog.category.startsWith('Unique')) {
     if (row.listings === undefined) return { error: 'Insufficient evidence. Listing count unavailable.' }
     if (row.listings < 5) return { error: 'Insufficient evidence. ' + row.listings + ' listings reported. At least five required.' }
   } else if (!row.volume) return { error: 'Insufficient evidence. No reported trading volume.' }
-  const count = item.rarity === 'Unique' ? 1 : item.stack?.amount
   if (!row.price || !positive(row.price) || !count || !Number.isSafeInteger(count) || count < 1)
     return { error: 'Missing price or stack size.' }
   const amounts = convert({ price:row.price, unit:catalog.unit, rates:catalog.rates }, count)
   // The provider rounds the primary price and its reciprocal independently.
   if (catalog.category === 'Currency') {
-    const self = amounts.find(a => item.name === a.unit + ' Orb')
+    const self = amounts.find(a => row.name === a.unit + ' Orb')
     if (self) {
       if (self.each < 0.99 || self.each > 1.01)
         return { error: 'Inconsistent exchange rates. Verify the source before pricing.' }

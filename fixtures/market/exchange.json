@@ -1,5 +1,11 @@
 {
   "core": { "primary": "divine", "rates": { "chaos": 10, "exalted": 40 } },
-  "items": [{ "id": "sample", "name": "Example Orb" }],
-  "lines": [{ "id": "sample", "primaryValue": 0.25, "volumePrimaryValue": 82.4 }]
+  "items": [
+    { "id": "sample", "name": "Example Orb" },
+    { "id": "trans", "name": "Orb of Transmutation" }
+  ],
+  "lines": [
+    { "id": "sample", "primaryValue": 0.25, "volumePrimaryValue": 82.4 },
+    { "id": "trans", "primaryValue": 0.125, "volumePrimaryValue": 28 }
+  ]
 }

@@ -1,55 +1,172 @@
-﻿import React, { useState } from 'react'
-import { next, scenario } from '../../../../packages/crafting-engine'
-import type { Step } from '../../../../packages/crafting-engine'
+import React, { useState } from 'react'
+import { inspectPlan, slots } from '../../../../packages/crafting-engine'
+import type { Rule, Step } from '../../../../packages/crafting-engine'
+import { comparison, materialCost, settlement, validAmount } from '../../../../packages/crafting-engine/economics'
+import type { Path } from '../../../../packages/crafting-engine/economics'
 import type { Item } from '../../../../packages/item-model'
 import { units } from '../../../../packages/market-providers'
+import { MaterialPrices } from './craft-prices'
 
-export function Craft({item}:{item:Item}) {
-  const [steps, update] = useState<Step[]>([])
+type Props = { item:Item, connected:boolean }
+type PathId = 'A' | 'B'
+const paths = ['A','B'] as const
+const blank: Path = {steps:[],low:'',high:''}
+
+function Amount({label,name,text,write,positive=false}:{
+  label:string, name:string, text:string, write:(text:string)=>void, positive?:boolean
+}) {
+  const invalid = !!text && (positive ? materialCost(text) === undefined : !validAmount(text))
+  return <label>{label}
+    <input name={name} inputMode="decimal" maxLength={24} value={text} aria-invalid={invalid}
+      onChange={event => write(event.target.value)}/>
+    {invalid && <span role="alert">Use a {positive ? 'positive' : 'nonnegative'} amount with up to 9 whole digits and 5 decimal places.</span>}
+  </label>
+}
+
+function AddStep({choices,unit,enabled,add}:{
+  choices:Rule[],unit:string,enabled:boolean,add:(step:Step)=>void
+}) {
+  const [material, choose] = useState<string>(choices[0].material)
+  const [cost, price] = useState('')
+  const rule = choices.find(r => r.material === material) ?? choices[0]
+  const amount = materialCost(cost)
+  return <>
+    <label>Next material
+      <select name="material" value={rule.material} onChange={e => {choose(e.target.value); price('')}}>
+        {choices.map(r => <option key={r.material}>{r.material}</option>)}
+      </select>
+    </label>
+    {rule.from} → {rule.to} · {rule.added} unknown {rule.added === 1 ? 'modifier' : 'modifiers'}
+    <Amount label={'Cost in ' + unit} name="cost" text={cost} write={price} positive/>
+    <button className="primary" disabled={!enabled || amount === undefined}
+      onClick={() => amount !== undefined && add({material:rule.material,to:rule.to,cost:amount})}>Simulate step</button>
+  </>
+}
+
+function interval([min,max]:number[]) {
+  return min === max ? String(min) : min + '–' + max
+}
+
+function Stages({item,path,unit,enabled,change}:{
+  item:Item,path:Path,unit:string,enabled:boolean,change:(steps:Step[])=>void
+}) {
+  const {steps} = path
+  const check = inspectPlan(item,steps)
+  if ('error' in check) return <p role="alert">{check.error}</p>
+  const {stage,choices} = check
+  const open = slots(stage)
+  return <>
+    <h2>{steps.length ? 'Simulated' : 'Starting'} · {stage.rarity}</h2>
+    {steps.map((step,i) => <div key={i}>{i+1}. {step.material} · {step.cost} {unit}</div>)}
+    {open && <p>{open.free} open · Prefix slots {interval(open.prefixes)} · Suffix slots {interval(open.suffixes)}</p>}
+    {!stage.affixes && <p>Affix count unknown. Slot-dependent steps require complete prefix and suffix headers.</p>}
+    {choices.length > 0
+      ? <AddStep key={steps.length + unit} choices={choices} unit={unit} enabled={enabled}
+          add={step => change([...steps,step])}/>
+      : <p>No further supported steps.</p>}
+    {!!steps.length && <div className="row plan-actions">
+      <button onClick={() => change(steps.slice(0,-1))}>Undo</button>
+      <button onClick={() => change([])}>Clear path</button>
+    </div>}
+  </>
+}
+
+function show(value:number | undefined) {
+  return value === undefined ? '—' : value > 0 ? '+' + value : String(value)
+}
+
+function Compare({plans,current,unit}:{plans:Record<PathId,Path>,current:string,unit:string}) {
+  const summaries = paths.map(id => comparison(plans[id],current))
+  return <article>
+    <h2>Craft or sell · {unit}</h2>
+    <table className="craft-table">
+      <thead><tr><th>Measure</th><th>Path A</th><th>Path B</th></tr></thead>
+      <tbody>
+        <tr><th>Materials</th>{summaries.map((s,i) => <td key={i}>{s?.cost ?? '—'}</td>)}</tr>
+        <tr><th>Break-even sale</th>{summaries.map((s,i) => <td key={i}>{s?.breakEven ?? '—'}</td>)}</tr>
+        <tr><th>Downside</th>{summaries.map((s,i) => <td key={i}>{show(s?.downside)}</td>)}</tr>
+        <tr><th>Value unchanged</th>{summaries.map((s,i) => <td key={i}>{show(s?.unchanged)}</td>)}</tr>
+        <tr><th>Upside</th>{summaries.map((s,i) => <td key={i}>{show(s?.upside)}</td>)}</tr>
+      </tbody>
+    </table>
+    <p>Last three rows show gains or losses versus selling now, after materials. A dash means unknown.</p>
+    <p>Break-even assumes a buyer at that price. No probabilities or guaranteed sale.</p>
+  </article>
+}
+
+function Actuals({unit}:{unit:string}) {
+  const [purchase, paid] = useState('')
+  const [materials, spent] = useState('')
+  const [sale, sold] = useState('')
+  const result = settlement(purchase,materials,sale)
+  return <details>
+    <summary>After-sale calculation · {unit}</summary>
+    <p>Use your actual amounts. This calculation stays in Craft and does not save a sale.</p>
+    <Amount label="Item acquisition cost" name="purchase" text={purchase} write={paid}/>
+    <Amount label="Actual materials spent" name="materials" text={materials} write={spent}/>
+    <Amount label="Gross sale" name="sale" text={sale} write={sold}/>
+    <strong>After materials {show(result?.afterMaterials)} {unit}</strong>
+    <strong>Realized profit {show(result?.profit)} {unit}</strong>
+  </details>
+}
+
+function Planner({item,connected,reset}:Props & {reset:()=>void}) {
+  const [plans, set] = useState<Record<PathId,Path>>({A:blank,B:blank})
+  const [active, switchTo] = useState<PathId>('A')
   const [unit, choose] = useState('Chaos')
   const [current, value] = useState('')
-  const [cost, price] = useState('')
   const [patch, version] = useState('')
   const [confirmed, verify] = useState(false)
-  const [low, downside] = useState('')
-  const [high, upside] = useState('')
-  const rule = next(item,steps)
-  function change(plan:Step[]) {
-    update(plan)
-    price('')
-    downside('')
-    upside('')
+  const path = plans[active]
+  const locked = paths.some(id => plans[id].steps.length > 0)
+  function update(next:Path) {
+    set({...plans,[active]:next})
   }
-  return <section>
-    <h2>Offline craft inspector</h2>
-    {item.modifiers.map((m,i) => <p key={i}><small>{m.kind}</small>{m.text}</p>)}
-    <p>Rules v1 · Basic rarity upgrades only. No roll predictions or live changes.</p>
-    {!next(item,[]) ? <p>Simulation unavailable. Requires supported Normal or Magic equipment with known level, no marked states and no unrecognized lines.</p> : <>
-      <label>Game patch you checked<input disabled={!!steps.length} value={patch} onChange={e => {version(e.target.value); verify(false)}} maxLength={32}/></label>
-      <label><input disabled={!!steps.length} type="checkbox" checked={confirmed} onChange={e => verify(e.target.checked)}/>
-        I verified eligibility and currency descriptions for my patch.</label>
-      <select aria-label="Scenario currency" disabled={!!steps.length} value={unit} onChange={e => {choose(e.target.value);value('');price('')}}>
+  return <>
+    <label>Game patch you checked<input name="patch" disabled={locked} value={patch}
+      onChange={e => {version(e.target.value); verify(false)}} maxLength={32}/></label>
+    <label><input disabled={locked} type="checkbox" checked={confirmed} onChange={e => verify(e.target.checked)}/>
+      I checked the full item, standard affix limits and basic currencies for this patch. No omens or special effects.</label>
+    <label>Currency for both paths
+      <select disabled={locked} value={unit} onChange={e => {choose(e.target.value); value('')}}>
         {units.map(u => <option key={u}>{u}</option>)}
       </select>
-      <label>Sell now in {unit}<input type="number" min="0" value={current} onChange={e => value(e.target.value)}/></label>
-      {steps.map(step => <p key={step.material}>{step.material} → {step.to} · {step.cost} {unit} · one unknown new modifier</p>)}
-      {rule && <>
-        <strong>{rule.material}</strong>{rule.from} → {rule.to} · adds one random modifier
-        <label>Cost in {unit}<input type="number" min="0" value={cost} onChange={e => price(e.target.value)}/></label>
-        <button disabled={!confirmed || !patch.trim() || !(Number(cost)>0 && Number(cost)<=1e9)}
-          onClick={() => change([...steps,{...rule,cost:Number(cost)}])}>Simulate upgrade</button>
-      </>}
-      {!!steps.length && <>
-        <article><strong>Spent {Number(steps.reduce((a,b) => a+b.cost,0).toFixed(5))} {unit}</strong>
-          <p>Enter hypothetical sale values. Difference includes material costs and the value of selling now.</p>
-          <label>Downside<input type="number" min="0" value={low} onChange={e => downside(e.target.value)}/></label>
-          <strong>Difference {scenario(steps,current,low) ?? 'unknown'} {unit}</strong>
-          <label>Upside<input type="number" min="0" value={high} onChange={e => upside(e.target.value)}/></label>
-          <strong>Difference {scenario(steps,current,high) ?? 'unknown'} {unit}</strong>
-        </article>
-        <div className="row"><button onClick={() => change(steps.slice(0,-1))}>Undo</button>
-          <button onClick={() => {change([]);value('');verify(false);version('')}}>Reset</button></div>
-      </>}
+    </label>
+    <Amount label={'Sell now in ' + unit} name="current" text={current} write={value}/>
+    {connected && <MaterialPrices unit={unit}/>}
+    <nav aria-label="Craft paths">
+      {paths.map(id => <button key={id} aria-pressed={active === id} onClick={() => switchTo(id)}>Path {id}</button>)}
+    </nav>
+    <Stages key={active} item={item} path={path} unit={unit} enabled={confirmed && !!patch.trim()}
+      change={steps => update({...blank,steps})}/>
+    {!!path.steps.length && <>
+      <p>Hypothetical sales in {unit}. Enter 0 for a total loss. Changing the steps clears these outcomes.</p>
+      <div className="craft-outcomes">
+        <Amount label="Downside" name="low" text={path.low} write={low => update({...path,low})}/>
+        <Amount label="Upside" name="high" text={path.high} write={high => update({...path,high})}/>
+      </div>
+      {comparison(path,current)?.reversed && <p role="alert">Downside cannot exceed upside.</p>}
     </>}
+    {locked && <Compare plans={plans} current={current} unit={unit}/>}
+    <Actuals key={unit} unit={unit}/>
+    <button className="plan-actions" onClick={reset}>Reset both paths and inputs</button>
+  </>
+}
+
+export function Craft({item,connected}:Props) {
+  const [revision, reset] = useState(0)
+  const initial = inspectPlan(item,[])
+  return <section>
+    <h2>Craft inspector · Rules v2</h2>
+    <p>Standard equipment only. Verify your patch. No predicted rolls or changes in game.</p>
+    {item.modifiers.length > 0 && <details>
+      <summary>Copied modifier evidence</summary>
+      {item.modifiers.map((m,i) => <div key={i} className="mod">
+        {m.header && item.modifiers[i-1]?.header !== m.header && <div className="mod-header">{m.header.text}</div>}
+        {!m.header && <small>{m.kind}</small>}{m.text}
+      </div>)}
+    </details>}
+    {'error' in initial ? <p>Simulation unavailable. {initial.error}</p> :
+      <Planner key={revision} item={item} connected={connected} reset={() => reset(n=>n+1)}/>}
   </section>
 }

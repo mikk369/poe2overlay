@@ -1,0 +1,13 @@
+Item Class: Boots
+Rarity: Magic
+Sprinter's Training Boots
+--------
+Armour: 25
+--------
+Item Level: 34
+--------
++5 to Strength (implicit)
+--------
+{ Prefix Modifier "Sprinter's" }
+10% increased Movement Speed
++12 to maximum Life
