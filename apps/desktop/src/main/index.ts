@@ -1,4 +1,5 @@
 import { fit } from './bounds'
+import { economyClient } from './economy'
 import { journal, validAmount } from './sales'
 import { captureOnce } from './capture'
 import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, screen, dialog, shell, nativeImage, Tray } from 'electron'
@@ -12,7 +13,7 @@ let tray: Tray
 let quitting = false
 if (!app.requestSingleInstanceLock()) app.quit()
 else app.whenReady().then(async () => {
-  const page = join(__dirname, '../ui/index.html')
+  const page = join(__dirname, '../../../../ui/index.html')
   const win = new BrowserWindow({
     width: 430, height: 620, minWidth: 380, minHeight: 420,
     show: false, frame: false, alwaysOnTop: true, backgroundColor: '#10171c',
@@ -85,6 +86,19 @@ else app.whenReady().then(async () => {
   ipcMain.on('hide', event => { if (trusted(event)) win.hide() })
   ipcMain.on('inspect', event => { if (trusted(event)) inspect() })
 
+  const economy = economyClient(process.env.KILLROY_ECONOMY_URL)
+  ipcMain.handle('economyEnabled', event => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return economy.enabled
+  })
+  ipcMain.handle('leagues', event => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return economy.leagues()
+  })
+  ipcMain.handle('overview', (event, league: unknown, category: unknown) => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return economy.overview(league, category)
+  })
   const sales = journal(join(app.getPath('userData'), 'sales.json'))
   ipcMain.handle('trade', event => {
     if (!trusted(event)) throw Error('Invalid sender')
@@ -126,7 +140,7 @@ else app.whenReady().then(async () => {
         title:'killroy diagnostics', message:'killroy ' + app.getVersion(),
         detail:['Electron ' + process.versions.electron, 'Display scale ' + display.scaleFactor,
           'Shortcut ' + (keys.settings().active ? 'active' : 'inactive'),
-          'Manual market data only', 'Craft rules v1'].join('\n')
+          economy.enabled ? 'Economy service configured' : 'Manual market data only', 'Craft rules v1'].join('\n')
       })
     } },
     { label: 'Hide', click: () => win.hide() },

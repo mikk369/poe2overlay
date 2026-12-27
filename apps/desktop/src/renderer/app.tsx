@@ -3,6 +3,8 @@ import { Rare, Sales } from './rare'
 import { eligible } from '../../../../packages/pricing-engine'
 import { Craft } from './craft'
 import { Market, market } from './market'
+import { Economy } from './economy'
+import type { LeagueSelection } from './economy'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Bridge, Shortcut } from '../bridge'
@@ -94,6 +96,8 @@ function App() {
   const [salesVersion, reloadSales] = useState(0)
   const [revision, advance] = useState(0)
   const [demo, mark] = useState(false)
+  const [connected, configure] = useState(false)
+  const [league, rememberLeague] = useState<LeagueSelection>()
 
   function inspect(text: string | null, example = false) {
     toggle(false)
@@ -111,10 +115,12 @@ function App() {
   }
   useEffect(() => {
     api.settings().then(update)
+    api.economyEnabled().then(configure).catch(() => configure(false))
     window.onkeydown = e => { if (e.key === 'Escape') api.hide() }
     return api.subscribe(text => inspect(text))
   }, [])
   const quote = demo && item ? demoProvider.quote(item.raw) : null
+  const lookup = connected && !demo && item && ['Unique','Currency'].includes(item.rarity)
   return <>
     <header><b>◇ &nbsp; killroy</b><span>ITEM INSPECTOR</span>
       <button onClick={() => { panel.current?.scrollTo(0, 0); toggle(!settings) }}>{settings ? 'Done' : 'Hotkey'}</button>
@@ -137,10 +143,10 @@ function App() {
         <nav>{['Item','Price','Craft'].map(s =>
           <button key={s} aria-pressed={tab === s} onClick={() => open(s)}>{s}</button>)}</nav>
         {tab === 'Item' ? <Details item={item}/> : tab === 'Price' ?
-          <div key={revision}><section>Live pricing unavailable.
+          <div key={revision}>{lookup ? <Economy item={item} saved={league} remember={rememberLeague}/> : <section>Live pricing unavailable.
             {quote && <><h2>{quote.source} · {quote.samples} invented listings</h2>
               <strong>{quote.range}</strong>Illustrative asking range only.</>}
-          </section>
+          </section>}
           {!demo && ['Unique','Currency'].includes(item.rarity) && <Market item={item}/>}
           {!demo && eligible(item) && <Rare item={item} saved={() => reloadSales(n => n+1)}/>}
           {!demo && !eligible(item) && !['Unique','Currency'].includes(item.rarity) &&
@@ -153,7 +159,9 @@ function App() {
       </article>}
       <Sales key={salesVersion}/>
     </main>
-    <footer>Independent tool · Offline {(item || error) && <button onClick={() => { report(''); market.clear(); select(undefined); edit(false) }}>Clear</button>}<span>Esc to hide</span></footer>
+    <footer>Independent tool · {connected ? 'On request' : 'Offline'} {(item || error) && <button onClick={() => {
+      report(''); market.clear(); rememberLeague(undefined); select(undefined); edit(false)
+    }}>Clear</button>}<span>Esc to hide</span></footer>
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

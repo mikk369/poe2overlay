@@ -1,27 +1,10 @@
 const { app, clipboard, BrowserWindow } = require('electron')
 const assert = require('node:assert/strict')
-const { mkdtempSync, readFileSync, rmSync } = require('node:fs')
-const { tmpdir } = require('node:os')
+const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { setTimeout: delay } = require('node:timers/promises')
 
-const { spawnSync, spawn } = require('node:child_process')
-if (!process.versions.electron) {
-  const profile = mkdtempSync(join(tmpdir(), 'killroy-test-'))
-  try {
-    for (const phase of ['initial', 'restart']) {
-      const child = spawnSync(require('electron'), [__filename, profile, phase], { stdio: 'inherit', timeout: 40000 })
-      if (child.error) throw child.error
-      if (child.status !== 0) {
-        process.exitCode = child.status ?? 1
-        break
-      }
-    }
-  } finally {
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
-  }
-  return
-}
+const { spawn } = require('node:child_process')
 
 const profile = process.argv[2]
 assert.ok(profile)
@@ -32,6 +15,16 @@ if (process.argv[3] === 'second') {
   return
 }
 let reads = 0
+const requests = []
+assert.equal(process.env.KILLROY_CONTACT, undefined)
+if (process.argv[3] === 'economy') {
+  const request = globalThis.fetch
+  globalThis.fetch = (url, opts) => {
+    requests.push(url)
+    assert.equal(new URL(url).origin,process.env.KILLROY_ECONOMY_URL)
+    return request(url, opts)
+  }
+}
 const example = readFileSync(join(__dirname, '../fixtures/items/example.txt'), 'utf8')
 let sample = example
 clipboard.readText = () => { reads++; return sample }
@@ -63,6 +56,65 @@ async function check(win) {
   await until(() => win.isVisible(), 'initial panel')
   assert.equal(win.isAlwaysOnTop(), true)
   assert.equal(await run('typeof require'), 'undefined')
+  if (process.argv[3] === 'economy') {
+    const choose = (index, value) => run(`(() => {
+      const el = document.querySelectorAll('section select')[${index}]
+      el.value = ${JSON.stringify(value)}
+      el.dispatchEvent(new Event('change', { bubbles:true }))
+    })()`)
+    await visible('On request')
+    sample = readFileSync(join(__dirname,'../fixtures/items/currency.txt'),'utf8')
+    await click('Inspect clipboard')
+    await visible('Example Orb')
+    await click('Price')
+    await visible('Load leagues')
+    assert.equal(requests.length,0)
+    await click('Load leagues')
+    await visible('First')
+    await choose(0,'A')
+    await click('Check aggregate')
+    await visible('1.75 Divine')
+    await visible('17.5 Chaos')
+    sample = 'Item Class: Rings\nRarity: Unique\nWinter Eye\nRuby Ring\n--------\nItem Level: 78'
+    await click('Inspect clipboard')
+    await visible('Winter Eye')
+    await click('Price')
+    await visible('First')
+    assert.equal(await run('document.querySelector("section select").value'),'A')
+    assert.equal(requests.length,2)
+    await click('Check aggregate')
+    await visible('Verify against the item')
+    assert.equal(await run('document.body.textContent.includes("12 Exalted")'),false)
+    await choose(1,'0')
+    await visible('12 Exalted')
+    await visible('6 Chaos')
+    await visible('8 listings')
+    await choose(1,'1')
+    await visible('Insufficient evidence')
+    assert.equal(await run('document.body.textContent.includes("12 Exalted")'),false)
+    await choose(1,'0')
+    await visible('12 Exalted')
+    await choose(0,'B')
+    assert.equal(await run('document.body.textContent.includes("12 Exalted")'),false)
+    await click('Check aggregate')
+    await visible('Economy unavailable')
+    await visible('Manual aggregate')
+    assert.equal(reads,2)
+    await click('Clear')
+    await visible('Try example')
+    await click('Inspect clipboard')
+    await visible('Winter Eye')
+    await click('Price')
+    await visible('Load leagues')
+    assert.equal(await run('document.body.textContent.includes("12 Exalted")'),false)
+    assert.equal(reads,3)
+    assert.deepEqual(requests,['leagues','overview?league=A&type=Currency','overview?league=A&type=UniqueAccessories',
+      'overview?league=B&type=UniqueAccessories'].map(route => process.env.KILLROY_ECONOMY_URL + '/v1/' + route))
+    assert.equal((await win.webContents.capturePage()).isEmpty(),false)
+    console.log('Economy desktop checks passed')
+    return
+  }
+  assert.equal(await run('window.killroy.economyEnabled()'),false)
   await click('Hotkey')
   await visible('Global inspection shortcut')
   const { globalShortcut } = require('electron')
@@ -240,4 +292,4 @@ setTimeout(() => fail(Error('Desktop timeout')), 25000)
 app.once('browser-window-created', (_, win) => {
   win.webContents.once('did-finish-load', () => check(win).then(() => trayActions.get('Quit killroy')()).catch(fail))
 })
-require('../dist/main/index.js')
+require('../dist/apps/desktop/src/main/index.js')

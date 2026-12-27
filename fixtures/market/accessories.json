@@ -1,0 +1,9 @@
+{
+  "core": { "primary": "exalted", "rates": { "chaos": 0.5 } },
+  "lines": [
+    { "name": "Winter Eye", "baseType": "Ruby Ring", "variant": "Frost", "corrupted": false, "primaryValue": 12, "listingCount": 8 },
+    { "name": "Winter Eye", "baseType": "Ruby Ring", "variant": "Cold", "corrupted": false, "primaryValue": 9, "listingCount": 3 },
+    { "name": "Winter Eye", "baseType": "Ruby Ring", "variant": "Frost", "corrupted": true, "primaryValue": 4, "listingCount": 9 },
+    { "name": "Winter Eye", "baseType": "Gold Ring", "variant": "Frost", "corrupted": false, "primaryValue": 100, "listingCount": 10 }
+  ]
+}

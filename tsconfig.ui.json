@@ -4,5 +4,5 @@
     "strict": true, "jsx": "react-jsx", "noEmit": true,
     "allowImportingTsExtensions": true, "skipLibCheck": true
   },
-  "include": ["apps/desktop/src/renderer", "packages"]
+  "include": ["apps/desktop/src/renderer", "apps/economy-service", "packages"]
 }

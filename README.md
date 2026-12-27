@@ -1,6 +1,6 @@
 # killroy · PoE2 item inspector
 
-Independent Windows 10/11 desktop companion. killroy supports offline inspection of one manually copied English item. No affiliation with Grinding Gear Games.
+Independent Windows 10/11 desktop companion. Inspect one manually copied English item offline, or opt into [market aggregates](#optional-poeninja-aggregates) from a configured backend. No affiliation with Grinding Gear Games.
 
 ## Windows x64 private beta
 
@@ -18,7 +18,7 @@ Open PowerShell in the project folder (the folder containing `package.json`). If
 npm.cmd start
 ```
 
-For a fresh checkout, install Node.js 22.14+ with npm, then run these commands instead. If startup reports missing dependencies or a missing `dist/main/index.js`, use the same steps.
+For a fresh checkout, install Node.js 22.14+ with npm, then run these commands instead. If startup reports missing dependencies or a missing `dist/apps/desktop/src/main/index.js`, use the same steps.
 
 ```powershell
 npm.cmd ci
@@ -65,7 +65,50 @@ The shortcut in shortcut.txt and explicitly recorded sales in sales.json are sav
 
 ## Currency and unique observations
 
-In Price, enter the league and exact variant including state. Add a manually checked aggregate, local observation time, sample count and price per item. Optional rates mean units received per one quoted unit from the same observation. Save to see per-item and stack totals. Five samples and a one-hour freshness window are conservative app defaults. Missing rates stay blank. The session cache holds up to 24 exact matches. Re-enter the league and variant to recall a match. Clear or quit to erase saved observations. No remote proxy is configured.
+In **Price → Manual aggregate**, enter the league and exact variant including state. Add a manually checked aggregate, local observation time, sample count and price per item. Optional rates mean units received per one quoted unit from the same observation. Save to see per-item and stack totals. Five samples and a one-hour freshness window are conservative app defaults. Missing rates stay blank. The session cache holds up to 24 exact matches. Re-enter the league and variant to recall a match. Clear or quit to erase saved observations.
+
+### Optional poe.ninja aggregates
+
+The [poe.ninja economy API](https://poe.ninja/docs/api) supports league discovery, exchange overviews and unique listing aggregates. The desktop app needs a trusted killroy backend. No service is bundled or hosted by default.
+
+**Local development** — Quit any running copy from the tray first. From this checkout with dependencies installed, run
+
+```powershell
+npm.cmd run dev:market
+```
+
+Enter the project's public HTTPS URL or an operator email when prompted, or supply `KILLROY_CONTACT` in the session. The backend includes the contact in its User-Agent. This command builds the app, starts a backend on a temporary loopback port and launches Electron. Quit from the tray to stop both. No price request runs at startup. Use a shared backend for distribution.
+
+**Using the Price tab**
+
+1. Inspect currency with a stack size or an identified unique with a known base. Choose **Price → Load leagues**.
+2. Select your league and the relevant exchange category, then **Check aggregate**. The app remembers the league in memory for up to an hour. Each new lookup needs a click. **Clear**, **Reload leagues** and quitting discard the selection.
+3. For uniques, confirm the provider variant and corruption state against the original text. Check rolls, sockets and quality separately.
+4. Check the retrieval time, source unit and evidence. Exchange quotes require positive traded volume. Unique quotes require at least five listings. The app hides ambiguous, missing, future or hour-old observations. Retrieval time accounts for HTTP cache age. The underlying market update time can be earlier. Aggregates do not establish sale prices.
+
+Conversions use only rates from that overview. A reference orb converted back into its own unit keeps its exact stack size. If the round trip differs by more than 1%, killroy flags inconsistent rates and hides the quote. This tolerance is an app setting in code for provider rounding.
+
+**Separate backend and packaged desktop**
+
+**Backend setup** — Run the following in a PowerShell session on the backend host with Node.js 22.14+ from this checkout. Enter a contact you authorize the service to send to poe.ninja in its User-Agent. The service listens on `127.0.0.1:8787` by default. Set `PORT` to change it. For multiple users, put a single shared instance behind an HTTPS reverse proxy with access and request limits.
+
+```powershell
+$env:KILLROY_CONTACT = Read-Host "Public project HTTPS URL or operator email"
+npm.cmd run economy
+```
+
+**Desktop setup** — Quit killroy from the tray first. In a separate PowerShell session, enter the trusted HTTPS origin without a path. A local development backend also accepts `http://127.0.0.1:8787`. Run the following after building.
+
+```powershell
+$env:KILLROY_ECONOMY_URL = Read-Host "Killroy economy service origin"
+npm.cmd start
+```
+
+The packaged executable accepts the same environment variable. To go offline, quit and launch from a shell without that variable.
+
+Only the selected league ID and category are sent as query parameters. The backend also sees ordinary connection metadata. Names, clipboard contents, variants, rolls and sales stay on your PC. There is no polling. The demo and rare worksheet never query the service. Manual entry remains available during outages.
+
+The service uses the documented PoE2 economy routes, validates active leagues, limits responses, combines identical requests and caches up to 32 results in memory. It honors cache directives, ETags and Retry-After. A 304 preserves the observation time. Local limits allow two concurrent upstream requests and ten starts per five minutes. Stop the service to clear its cache. Review provider permissions before deployment or distribution.
 
 ## Rare price worksheet
 
@@ -84,7 +127,7 @@ Rules v1 summarize basic rarity changes from the [rarity reference](https://poe2
 ## Milestone status
 
 - **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
-- **M2** Manual aggregate snapshots. No live backend or automatic trading.
+- **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
 - **M3** Manual exact comparisons. No automatic listings, relaxed matches or saved worksheets.
 - **M4** Limited simulator and manual scenarios.
 - **M5** Local unsigned Windows package and diagnostics. Signing, real-game testing and resource profiling are pending.
@@ -95,7 +138,9 @@ Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated i
 
 ## Automated Windows checks
 
-After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It tests shortcut conflicts, replacement and recovery after restart using the default shortcut and a temporary Ctrl+Alt combination. The test invokes tray menu callbacks, checks close-to-tray behavior, and renders synthetic markup as text at two window sizes. It exercises currency conversion, rare comparisons, sale deletion and craft undo, then removes its profile after exit.
+The economy tests use a loopback server and synthetic provider data. The Electron suite runs the development launcher with a temporary profile, exercises the full local HTTP path and verifies backend shutdown. It checks that inspection makes no request, changing leagues clears quotes, Clear forgets the selection, outages preserve manual entry and a unique needs confirmation.
+
+After building, `npm.cmd run test:desktop` launches Electron with a temporary profile and synthetic clipboard. It checks the always-on-top flag at startup and after tray restore, renderer isolation, settings, demo pricing, clipboard and manual text imports, oversized and invalid input, Clear, Escape handling and a second process restoring the panel. It tests shortcut conflicts, replacement and recovery after restart using the default shortcut and a temporary Ctrl+Alt combination. The test invokes tray menu callbacks, checks close-to-tray behavior, verifies advanced modifier grouping and renders synthetic markup as text. It checks two window sizes, currency conversion, rare comparisons, sale deletion and craft undo, then removes its profile after exit.
 
 ## Windows acceptance checks still required
 

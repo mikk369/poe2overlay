@@ -8,7 +8,8 @@ const electronVersion = JSON.parse(readFileSync('node_modules/electron/package.j
 mkdirSync('.cache',{recursive:true})
 const dir = mkdtempSync('.cache/stage-')
 try {
-  cpSync('dist', join(dir,'dist'), {recursive:true})
+  for (const part of ['apps','packages','ui'])
+    cpSync(join('dist',part), join(dir,'dist',part), {recursive:true})
   writeFileSync(join(dir,'package.json'), JSON.stringify({name,version,main}))
   const [output] = await packager({dir, name, platform:'win32', arch:'x64', electronVersion,
     out:'.cache/beta', overwrite:true, asar:true, prune:false})

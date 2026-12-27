@@ -35,9 +35,13 @@ export function issue(s: Snapshot, now: number) {
 
 export function totals(s: Snapshot, count: number, now: number) {
   if (issue(s, now) || !Number.isSafeInteger(count) || count < 1) return []
+  return convert(s, count)
+}
+
+export function convert(s: Pick<Snapshot, 'price' | 'unit' | 'rates'>, count: number) {
   return units.flatMap(unit => {
     const rate = unit === s.unit ? 1 : s.rates[unit]
-    if (rate === undefined) return []
+    if (rate === undefined || !positive(rate)) return []
     const each = s.price * rate
     return [{ unit, each, total: each * count }]
   })

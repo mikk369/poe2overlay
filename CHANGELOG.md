@@ -18,6 +18,10 @@
 ### Milestone 2 - Currency and unique observations
 
 - Manual session cache, exact matching, freshness checks, conversion and stack totals.
+- Added an opt-in poe.ninja economy backend, league picker, local item matching and per-stack estimates with volume or listing evidence. Verified live league discovery, currency and unique accessories through the backend.
+- Added `npm.cmd run dev:market` to launch a temporary backend and desktop together. League selection lasts up to an hour or until cleared.
+- Fixed rounding when converting an orb back to its own unit and added an inconsistent-rate warning.
+- Added cache, rate-limit, mismatch, offline and Electron workflow tests using synthetic observations.
 
 ### Milestone 1 — Offline item inspection
 
