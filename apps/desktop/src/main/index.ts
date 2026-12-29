@@ -154,9 +154,9 @@ else app.whenReady().then(async () => {
     if (!trusted(event)) throw Error('Invalid sender')
     return gear.league()
   })
-  ipcMain.handle('gearAsks', (event,batch:unknown,index:unknown) => {
+  ipcMain.handle('gearAsks', (event,batch:unknown,index:unknown,mode:unknown) => {
     if (!trusted(event)) throw Error('Invalid sender')
-    return gear.asks(batch,index)
+    return gear.asks(batch,index,mode)
   })
   ipcMain.handle('reference', (event,id:unknown,withered:unknown) => {
     if (!trusted(event)) throw Error('Invalid sender')

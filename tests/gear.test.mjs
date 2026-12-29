@@ -32,7 +32,63 @@ test('league, batch, age, category, band and exact base must agree',()=>{
   const records = [row,row,{...row,id:'b',price:{amount:5,currency:'chaos'}},
     {...row,id:'c',corrupted:null},{...row,id:'d',ilvl:0}]
   assert.equal(check({groups:[{base:gear.base,band:'2',records}]}).rows.length,1)
-  assert.throws(()=>gearCatalog(sample.catalog,now+3600000))
+  assert.throws(()=>gearCatalog(sample.catalog,now+7200000),/120 minutes old/)
+  assert.throws(()=>gearCatalog(sample.catalog,now-1),/future/)
+})
+
+test('a delayed league loads, but historical results need separate consent and expire even when cached',async()=>{
+  let time = now+70*60000
+  const log = []
+  const client = gearClient(gear.fixture(now,log),()=>time)
+  assert.deepEqual((await client.league()).data,catalog)
+  for (const mode of [undefined,'current','expired',true,1,null,{}])
+    assert.ok((await client.asks(17,0,mode)).error)
+  assert.match((await client.league()).error,/newer/)
+  assert.equal(log.length,3)
+  assert.equal((await client.asks(17,0,'historical')).data.rows.length,2)
+  assert.ok((await client.asks(17,0,'current')).error)
+  time = now+7200000
+  assert.ok((await client.asks(17,0,'historical')).error)
+  assert.equal(log.length,4)
+  assert.match((await client.league()).error,/120 minutes old/)
+})
+
+test('a delayed batch can be refreshed and a new batch needs current mode', async()=>{
+  let time = now+3600000
+  const log = []
+  const delayed = gear.fixture(now,log)
+  const current = gear.fixture(time+60000,log)
+  const client = gearClient((...args)=>(time===now+3600000 ? delayed : current)(...args),()=>time)
+  assert.equal((await client.league()).data.observed,now)
+  assert.ok((await client.asks(17,0)).error)
+  time += 60000
+  assert.equal((await client.league()).data.observed,time)
+  assert.ok((await client.asks(17,0,'historical')).error)
+  assert.equal((await client.asks(17,0,'current')).data.rows.length,2)
+})
+
+test('an in-flight listing cannot cross the current cutoff or silently switch mode',async()=>{
+  let time = now+3599999
+  const request = gear.fixture(now,[])
+  const client = gearClient(async (url,options)=>{
+    if (JSON.parse(options.body).params.name === 'gear_listings') time++
+    return request(url,options)
+  },()=>time)
+  await client.league()
+  assert.match((await client.asks(17,0,'current')).error,/Snapshot changed/)
+})
+
+test('provider errors identify the cause without displaying untrusted details',async()=>{
+  for (const [request,message] of [
+    [async()=>{throw Error('private')}, /Connection failed/],
+    [async()=>{throw new DOMException('private','TimeoutError')}, /timed out/],
+    [async()=>new Response('private',{status:503}), /HTTP 503/],
+    [async()=>Response.json({error:'private'}), /response format/]
+  ]) {
+    const result = await gearClient(request,()=>now).league()
+    assert.match(result.error,message)
+    assert.doesNotMatch(result.error,/private/)
+  }
 })
 
 test('roll matching is exact unless explicitly widened and sign and state tags still matter',()=>{
@@ -73,7 +129,7 @@ test('MCP receives only provider catalog keys and fixed bands, caches a batch an
 test('Retry-After blocks further calls with no automatic retry',async()=>{
   let calls = 0, clock = now
   const g = gearClient(async()=>{calls++;return new Response(null,{status:429,headers:{'retry-after':'650'}})},()=>clock)
-  assert.ok((await g.league()).error)
+  assert.match((await g.league()).error,/HTTP 429/)
   clock += 600000
   assert.match((await g.league()).error,/paused/)
   assert.equal(calls,1)

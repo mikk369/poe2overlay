@@ -1,5 +1,5 @@
 import type { Catalog, Category, League, Result } from '../../../packages/market-providers/catalog'
-import type { GearCatalog, Listings } from '../../../packages/market-providers/gear'
+import type { GearCatalog, GearMode, Listings } from '../../../packages/market-providers/gear'
 import type { Reference } from './main/references'
 
 export type Sale = { name:string, league:string, amount:number, unit:string, time:number }
@@ -10,7 +10,7 @@ export interface Bridge {
   overview(league: string, category: Category): Promise<Result<Catalog>>
   reference(site:Reference, withered:boolean):Promise<void>
   gearLeague():Promise<Result<GearCatalog>>
-  gearAsks(batch:number, index:number):Promise<Result<Listings>>
+  gearAsks(batch:number, index:number, mode:GearMode):Promise<Result<Listings>>
   hover(key:string | null):Promise<string | null>
   onHover(callback:(result:Result<string>)=>void):()=>void
   copyAsk(amount:number, unit:string): Promise<void>

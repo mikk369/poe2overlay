@@ -20,6 +20,9 @@ const gearLog = []
 const shortcuts = new Map()
 const external = []
 let hoverReads = 0
+if (process.argv[3] === 'restart') {
+  globalThis.fetch = require('../fixtures/market/gear.cjs').fixture(Date.now()-70*60000,gearLog)
+}
 if (process.argv[3] === 'initial') {
   const {globalShortcut,shell} = require('electron')
   const register = globalShortcut.register.bind(globalShortcut)
@@ -184,9 +187,29 @@ async function check(win) {
     const key = readFileSync(saved, 'utf8')
     assert.deepEqual(await settings(), { key, active: true })
     assert.ok(globalShortcut.isRegistered(key))
+    await click('Load POE2FUN league')
+    await visible('Historical only')
+    await visible('70 minutes old')
+    await visible('Check for newer data')
+    assert.equal(gearLog.length,3)
+    assert.ok((await run('window.killroy.gearAsks(17,0,"current")')).error)
+    await click('Enable historical checks')
+    await visible('Stop checks')
+    await click('Done')
+    sample = 'Item Class: Wands\nRarity: Rare\nTest Item\nWithered Wand\n--------\nItem Level: 78'
+    await click('Inspect clipboard')
+    await visible('Test Item')
+    await click('Price')
+    await visible('historical rare asks')
+    await visible('2 of 2 asks')
+    assert.equal(gearLog.length,4)
+    await run('window.realClock = Date.now; Date.now = () => window.realClock() + 3600000; document.dispatchEvent(new Event("visibilitychange"))')
+    await visible('Snapshot expired')
+    assert.equal(await run('!!document.querySelector(".asks")'),false)
+    await run('Date.now = window.realClock; void 0')
     const panel = await win.webContents.capturePage()
     assert.equal(panel.isEmpty(), false, 'restored panel rendered')
-    assert.equal(reads, 0)
+    assert.equal(reads, 1)
     console.log('Shortcut restored after restart')
     return
   }

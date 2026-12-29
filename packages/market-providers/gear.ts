@@ -17,6 +17,15 @@ export type AskingRow = {
   level:number, amount:number, corrupted:boolean, mods:string[], fractured:boolean, desecrated:boolean
 }
 export type Listings = Publication & { rows:AskingRow[], sampled:string[] }
+export type GearMode = 'current' | 'historical'
+
+export function gearAge(observed:number, now:number):GearMode | 'expired' {
+  const age = now - observed
+  if (!Number.isFinite(age) || age < 0 || age >= 2 * hour) return 'expired'
+  return age < hour ? 'current' : 'historical'
+}
+
+export class GearPublicationError extends Error {}
 
 function plain(text:string) {
   return text.replace(/\[(?:[^\[\]|]+\|)?([^\[\]|]+)\]/g,'$1')
@@ -29,8 +38,10 @@ function publication(data:Record<string,unknown>, now:number): Publication {
       typeof batchId !== 'number' || !Number.isSafeInteger(batchId) || batchId < 1)
     throw Error('Invalid publication')
   const observed = Date.parse(asOf)
-  if (!Number.isFinite(observed) || observed > now || now - observed >= hour)
-    throw Error('Expired publication')
+  if (!Number.isFinite(observed)) throw Error('Invalid timestamp')
+  if (observed > now) throw new GearPublicationError('Snapshot time is in the future. Check the Windows clock.')
+  if (gearAge(observed,now) === 'expired')
+    throw new GearPublicationError('Latest snapshot is ' + Math.floor((now-observed)/60000) + ' minutes old. Wait for a newer snapshot or use the manual worksheet.')
   return {league:season,observed,batch:batchId}
 }
 
@@ -68,12 +79,14 @@ function askingRow(row:Record<string,unknown>): AskingRow | undefined {
     desecrated:crafting.hasDesecrated,mods:mods.map(m => plain(m[1]) + (label(m[2]) ? ' (' + m[2] + ')' : ''))}
 }
 
-export function listings(input:unknown, now:number, catalog:GearCatalog, target:GearBase):Listings {
+export function listings(input:unknown, now:number, catalog:GearCatalog, target:GearBase, mode:GearMode = 'current'):Listings {
   if (!record(input) || !label(input.category) || plain(input.category) !== target.category ||
       input.detail !== 'compact' || input.offset !== 0 || !Array.isArray(input.groups) || input.groups.length > bands.length)
     throw Error()
   const meta = publication(input,now)
-  if (meta.batch !== catalog.batch || meta.observed !== catalog.observed || meta.league !== catalog.league) throw Error()
+  if (meta.batch !== catalog.batch || meta.observed !== catalog.observed || meta.league !== catalog.league ||
+      gearAge(meta.observed,now) !== mode)
+    throw new GearPublicationError('Snapshot changed. Reload the league before checking prices.')
   const rows:AskingRow[] = []
   const sampled:string[] = []
   const seen = new Set<string>()

@@ -1,65 +1,87 @@
 import React, { useEffect, useState } from 'react'
 import type { Item } from '../../../../packages/item-model'
-import { hour } from '../../../../packages/market-providers/catalog'
-import type { GearCatalog, Listings } from '../../../../packages/market-providers/gear'
-import { compareMods, identifyBase, selectableLines } from '../../../../packages/market-providers/gear'
+import type { GearCatalog, GearMode, Listings } from '../../../../packages/market-providers/gear'
+import { compareMods, gearAge, identifyBase, selectableLines } from '../../../../packages/market-providers/gear'
 import { buildLeads } from '../../../../packages/pricing-engine/builds'
 import type { Reference } from '../main/references'
 import { useTime } from './market'
 
-export type Session = { catalog?:GearCatalog, enabled:boolean }
+export type Session = { catalog?:GearCatalog, mode?:GearMode }
 type Setup = { session:Session, update:(s:Session)=>void }
 
+function Snapshot({catalog,now}:{catalog:GearCatalog,now:number}) {
+  const minutes = Math.floor((now-catalog.observed)/60000)
+  return <>
+    <p>{catalog.league} · {new Date(catalog.observed).toLocaleString()}</p>
+    {minutes >= 60 && <aside>Historical only · {minutes} minutes old. Listings may have changed.</aside>}
+  </>
+}
+
 export function GearSetup({session,update}:Setup) {
-  const {catalog,enabled} = session
+  const {catalog,mode} = session
   const [busy,wait] = useState(false)
   const [error,report] = useState('')
+  const [unchanged,setUnchanged] = useState(false)
   const now = useTime()
-  const expired = catalog && (catalog.observed > now || now - catalog.observed >= hour)
+  const age = catalog && gearAge(catalog.observed,now)
   async function load() {
     wait(true)
     report('')
+    setUnchanged(false)
     try {
       const result = await window.killroy.gearLeague()
       if ('error' in result) report(result.error)
-      else update({catalog:result.data,enabled:false})
+      else if (catalog && catalog.batch === result.data.batch && catalog.league === result.data.league &&
+          catalog.observed === result.data.observed) {
+        update({catalog:result.data,mode})
+        setUnchanged(true)
+      } else update({catalog:result.data})
     } catch { report('Market unavailable.') }
     finally { wait(false) }
   }
   return <section className="gear-setup">
     <h2>Automatic rare checks · POE2FUN</h2>
     <p>Personal use only. Load the published league, then enable checks to send the matched base and class for each Price or hover check. Images, names and rolls stay local.</p>
-    {expired && <aside>Snapshot expired. Reload to check the league.</aside>}
-    {catalog && !expired
-      ? <button onClick={() => update({catalog,enabled:!enabled})}>{enabled ? 'Stop checks' : 'Enable checks'} · {catalog.league}</button>
-      : <button disabled={busy} onClick={load}>{busy ? 'Loading league…' : 'Load POE2FUN league'}</button>}
+    {age === 'expired' && <aside>Snapshot expired. Reload to check the league.</aside>}
+    {catalog && age && age !== 'expired' && <>
+      <Snapshot catalog={catalog} now={now}/>
+      <button disabled={busy} onClick={() => {
+        report('')
+        update({catalog,mode:mode === age ? undefined : age})
+      }}>{mode === age ? 'Stop checks' : age === 'historical' ? 'Enable historical checks' : 'Enable checks'}</button>
+    </>}
+    {age !== 'current' && <button disabled={busy} onClick={load}>{busy ? 'Loading league…' :
+      age === 'historical' ? 'Check for newer data' : 'Load POE2FUN league'}</button>}
+    {unchanged && age === 'historical' && <p role="status">No newer snapshot yet.</p>}
     {error && <p role="alert">{error}</p>}
   </section>
 }
 
 type Context = { item?:Item, tooltip?:string }
 export function Gear({item,tooltip,session,update}:Context & Setup) {
-  const {catalog,enabled} = session
+  const {catalog,mode} = session
   const now = useTime()
-  const [choice,choose] = useState('')
-  if (!catalog || !enabled || now < catalog.observed || now - catalog.observed >= hour)
+  const [choice,choose] = useState<{batch:number,index:number}>()
+  if (!catalog || !mode || gearAge(catalog.observed,now) !== mode)
     return <GearSetup session={session} update={update}/>
   const target = identifyBase(catalog,item,tooltip)
-  const index = target ? catalog.bases.indexOf(target) : choice ? Number(choice) : -1
+  const index = target ? catalog.bases.indexOf(target) : choice?.batch === catalog.batch ? choice.index : -1
   const lines = tooltip ? tooltip.split(/\r?\n/) : item?.modifiers.map(m => m.text) ?? []
   return <>
+    {mode === 'historical' && <Snapshot catalog={catalog} now={now}/>}
     {!target && (tooltip ? <label>No single base detected. Verify the tooltip and select a base
-      <select value={choice} onChange={e => choose(e.target.value)}>
+      <select value={index < 0 ? '' : index} onChange={e => choose(e.target.value
+        ? {batch:catalog.batch,index:Number(e.target.value)} : undefined)}>
         <option value="">Select a supported base</option>
         {catalog.bases.map((b,i) => <option key={i} value={i}>{b.category} · {b.base}</option>)}
       </select>
     </label> : <p>No exact POE2FUN base and class match for this item.</p>)}
-    {index >= 0 && <Asks key={catalog.batch + '-' + index} catalog={catalog} index={index} lines={lines}/>}
-    <button className="quiet" onClick={() => update({enabled:false})}>Stop POE2FUN checks</button>
+    {index >= 0 && <Asks key={catalog.batch + '-' + index} catalog={catalog} index={index} lines={lines} mode={mode}/>}
+    <button className="quiet" onClick={() => update({catalog})}>Stop POE2FUN checks</button>
   </>
 }
 
-function Asks({catalog,index,lines}:{catalog:GearCatalog,index:number,lines:string[]}) {
+function Asks({catalog,index,lines,mode}:{catalog:GearCatalog,index:number,lines:string[],mode:GearMode}) {
   const [data,show] = useState<Listings>()
   const [error,report] = useState('')
   const [attempt,retry] = useState(0)
@@ -68,13 +90,13 @@ function Asks({catalog,index,lines}:{catalog:GearCatalog,index:number,lines:stri
   const [state,filter] = useState('All')
   useEffect(() => {
     let current = true
-    window.killroy.gearAsks(catalog.batch,index).then(result => {
+    window.killroy.gearAsks(catalog.batch,index,mode).then(result => {
       if (!current) return
       if ('error' in result) report(result.error)
       else show(result.data)
     },() => { if (current) report('Listings unavailable.') })
     return () => { current = false }
-  },[catalog,index,attempt])
+  },[catalog,index,attempt,mode])
   const base = catalog.bases[index]
   const options = selectableLines(data?.rows ?? [],lines)
   const rows = (data?.rows ?? []).map((row,id) => ({row,id,shared:compareMods(row,lines,wording)}))
@@ -83,7 +105,7 @@ function Asks({catalog,index,lines}:{catalog:GearCatalog,index:number,lines:stri
     .sort((a,b) => b.shared.length-a.shared.length || a.row.amount-b.row.amount)
   return <section className="asks">
     <small>POE2FUN · {catalog.league}</small>
-    <strong>{base.base} · rare asks</strong>
+    <strong>{base.base} · {mode === 'historical' ? 'historical rare asks' : 'rare asks'}</strong>
     {error ? <><p role="alert">{error}</p><button onClick={() => {report('');retry(attempt+1)}}>Retry</button></>
       : !data ? <p role="status">Checking asking prices…</p> : <>
       <time>{new Date(data.observed).toLocaleString()} · {data.sampled.length}/8 bands</time>

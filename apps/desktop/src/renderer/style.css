@@ -62,6 +62,7 @@ section nav { margin-top:16px }
 .material-price { border-bottom:1px solid #35454e; padding:6px 0 }
 .asks, .gear-setup, .research { font-size:13px; padding:12px }
 .asks p, .gear-setup p { margin:6px 0 }
+.gear-setup button { margin:6px 6px 0 0 }
 .asks time, .quiet { color:#bcd1d9; font-size:12px }
 .ask-grid { display:grid; grid-template-columns:1fr .75fr 1.8fr 1fr; gap:4px; padding:5px 7px; font-variant-numeric:tabular-nums }
 .ask-grid b { letter-spacing:0; font-size:12px }

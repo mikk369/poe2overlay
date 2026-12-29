@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### POE2FUN league loading
+
+- Fixed a failed league lookup when POE2FUN's latest snapshot is 60–119 minutes old. The panel now shows the league, age, a manual refresh button and a separate historical check option. Current checks still stop at one hour. All results expire at two hours.
+- Split connection, timeout, HTTP, format and snapshot errors. Added regression checks for delayed catalogs, mode changes, cached and in-flight expiry, and Windows display of historical asking prices.
+
 ### Hover price checks and market references
 
 - Added a session-only Ctrl+Alt+D hover shortcut with alternate letters, a single local Windows OCR read and a separate clipboard shortcut that opens Price.

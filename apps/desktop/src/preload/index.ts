@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('killroy', {
   overview: (league, category) => ipcRenderer.invoke('overview', league, category),
   reference: (id, withered) => ipcRenderer.invoke('reference', id, withered),
   gearLeague: () => ipcRenderer.invoke('gearLeague'),
-  gearAsks: (batch,index) => ipcRenderer.invoke('gearAsks',batch,index),
+  gearAsks: (batch,index,mode) => ipcRenderer.invoke('gearAsks',batch,index,mode),
   hover: key => ipcRenderer.invoke('hover',key),
   onHover(callback) {
     const listener = (_event:unknown, result:Parameters<typeof callback>[0]) => callback(result)

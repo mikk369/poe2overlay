@@ -101,7 +101,7 @@ function App() {
   const [demo, mark] = useState(false)
   const [connected, configure] = useState(false)
   const [league, rememberLeague] = useState<LeagueSelection>()
-  const [session,setSession] = useState<Session>({enabled:false})
+  const [session,setSession] = useState<Session>({})
   const [hover,setHover] = useState<string|null>(null)
   const [hoverKey,chooseHover] = useState('Control+Alt+D')
   const [tooltip,read] = useState<string>()
@@ -214,8 +214,8 @@ function App() {
       </article>}
       <Sales key={salesVersion}/>
     </main>
-    <footer>Independent tool · {session.enabled || league?.auto ? 'Auto checks' : connected ? 'On request' : 'Offline'} {(item || tooltip || error) && <button onClick={() => {
-      reset(); market.clear(); rememberLeague(undefined); setSession({enabled:false})
+    <footer>Independent tool · {session.mode || league?.auto ? 'Auto checks' : connected ? 'On request' : 'Offline'} {(item || tooltip || error) && <button onClick={() => {
+      reset(); market.clear(); rememberLeague(undefined); setSession({})
     }}>Clear</button>}<span>Esc to hide</span></footer>
   </>
 }
