@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Hover shortcut and window focus
+
+- Hide the inspector before checking the foreground game and discard late results after a user dismissal. Added **Hide for game** alongside the shortcut.
+- Distinguish another active window, missing focus, unreadable title, invalid bounds, pointer issues and focus changes. Added tests for a second display, capture rejection and dismissal during a pending check.
+
 ### POE2FUN league loading
 
 - Fixed a failed league lookup when POE2FUN's latest snapshot is 60–119 minutes old. The panel now shows the league, age, a manual refresh button and a separate historical check option. Current checks still stop at one hour. All results expire at two hours.

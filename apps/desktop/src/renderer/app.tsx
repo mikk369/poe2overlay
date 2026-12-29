@@ -129,7 +129,11 @@ function App() {
   useEffect(() => {
     api.settings().then(update)
     api.economyEnabled().then(configure).catch(() => configure(false))
-    window.onkeydown = e => { if (e.key === 'Escape') api.hide() }
+    window.onkeydown = e => {
+      if (e.key !== 'Escape' || e.repeat) return
+      e.preventDefault()
+      api.hide()
+    }
     const unsubscribe = api.subscribe((text,price) => inspect(text,false,price))
     const stop = api.onHover(result => {
       reset()
@@ -179,7 +183,10 @@ function App() {
       </div>
       {paste && <PasteForm inspect={inspect}/>}
       {error && <p role="alert">{error}</p>}
-      {hover && <small className="hover-hint">{hover.replace('Control','Ctrl')} · one screen read</small>}
+      {hover && <div className="row hover-hint">
+        <small>{hover.replace('Control','Ctrl')} · one screen read</small>
+        <button className="quiet" onClick={api.hide}>Hide for game</button>
+      </div>}
       {tooltip ? <div key={revision}>
         <details><summary>Hover text · verify base and rolls</summary><pre>{tooltip}</pre></details>
         {stack ? <>

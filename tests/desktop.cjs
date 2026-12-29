@@ -20,6 +20,7 @@ const gearLog = []
 const shortcuts = new Map()
 const external = []
 let hoverReads = 0
+let completeHover
 if (process.argv[3] === 'restart') {
   globalThis.fetch = require('../fixtures/market/gear.cjs').fixture(Date.now()-70*60000,gearLog)
 }
@@ -34,7 +35,9 @@ if (process.argv[3] === 'initial') {
   shell.openExternal = async url => { external.push(url) }
   globalThis.fetch = require('../fixtures/market/gear.cjs').fixture(Date.now(),gearLog)
   require('../dist/apps/desktop/src/main/hover.js').hoverOnce = async () => {
+    assert.equal(BrowserWindow.getAllWindows()[0].isVisible(),false,'inspector hidden before hover read')
     hoverReads++
+    if (hoverReads === 2) return new Promise(resolve => { completeHover = resolve })
     return {data:'Practice\nWITHERED WAND\n10% increased Cast Speed\n<img src=x>'}
   }
 }
@@ -266,6 +269,22 @@ async function check(win) {
   await click('Hiddenstat')
   await until(() => external.length === 1,'wand reference')
   assert.deepEqual(external,['https://hiddenstat.gg/poe2/items/withered-wand'])
+  await click('Hide for game')
+  await until(() => !win.isVisible(),'hide for game')
+  assert.equal(hoverReads,1)
+  const pending = shortcuts.get(hoverKey)()
+  await until(() => !!completeHover,'pending hover')
+  trayActions.get('Show inspector')()
+  await until(() => win.isVisible(),'show while pending')
+  await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))')
+  await until(() => !win.isVisible(),'dismiss while pending')
+  completeHover({error:'Outdated result'})
+  await pending
+  assert.equal(win.isVisible(),false)
+  trayActions.get('Show inspector')()
+  await visible('2 of 2 asks')
+  assert.equal(reads,0)
+  assert.equal(hoverReads,2)
   await click('Clear')
   await visible('Try example')
   await click('Try example')

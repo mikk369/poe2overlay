@@ -26,6 +26,12 @@ else app.whenReady().then(async () => {
     }
   })
   const web = win.webContents
+  let generation = 0
+  function dismiss() {
+    // A user dismissal must also invalidate any pending hover result.
+    ++generation
+    win.hide()
+  }
   let recovering = false
   let recovered = false
   function unavailable() {
@@ -40,7 +46,7 @@ else app.whenReady().then(async () => {
   win.on('close', event => {
     if (!quitting) {
       event.preventDefault()
-      win.hide()
+      dismiss()
     }
   })
   function refit() {
@@ -68,7 +74,6 @@ else app.whenReady().then(async () => {
     if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'pop-up-menu')
     win.focus()
   }
-  let generation = 0
   let hover:string | null = null
   let reading = false
   async function checkHover() {
@@ -76,6 +81,9 @@ else app.whenReady().then(async () => {
     const token = ++generation
     reading = true
     try {
+      // Let Windows return focus to the previous window and remove the panel
+      // from the capture area. The helper still requires foreground PoE2.
+      if (win.isVisible()) win.hide()
       const result = await hoverOnce().catch(() => ({error:'Windows OCR unavailable.'}))
       if (token !== generation || quitting || web.isDestroyed() || recovering) return
       show()
@@ -128,7 +136,7 @@ else app.whenReady().then(async () => {
   }
   ipcMain.handle('settings', event => { if (!trusted(event)) throw Error('Invalid sender'); return keys.settings() })
   ipcMain.handle('change', (event, key: unknown) => { if (!trusted(event)) throw Error('Invalid sender'); return keys.change(key) })
-  ipcMain.on('hide', event => { if (trusted(event)) win.hide() })
+  ipcMain.on('hide', event => { if (trusted(event)) dismiss() })
   ipcMain.on('inspect', event => { if (trusted(event)) inspect() })
 
   const economy = economyClient(process.env.KILLROY_ECONOMY_URL)
@@ -220,7 +228,7 @@ else app.whenReady().then(async () => {
           economy.enabled ? 'poe.ninja service configured' : 'poe.ninja service off', 'Craft rules v2'].join('\n')
       })
     } },
-    { label: 'Hide', click: () => win.hide() },
+    { label: 'Hide', click: dismiss },
     { type: 'separator' }, { label: 'Quit killroy', click: () => app.quit() }
   ]))
   app.on('second-instance', show)
