@@ -6,7 +6,7 @@ import { convert, positive } from './index.ts'
 const equipment: Partial<Record<Category, string[]>> = {
   UniqueAccessories: ['Rings','Amulets','Belts'],
   UniqueWeapons: ['Bows','Wands','Staves','Quarterstaves','Crossbows','Spears','Sceptres',
-    'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans'],
+    'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans','One Hand Swords','Two Hand Swords'],
   UniqueArmours: ['Boots','Gloves','Helmets','Body Armours','Shields','Foci','Quivers','Bucklers'],
   UniqueFlasks: ['Life Flasks','Mana Flasks','Flasks'],
   UniqueCharms: ['Charms'], UniqueJewels: ['Jewels'], UniqueSanctumRelics: ['Relics'],

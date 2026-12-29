@@ -1,7 +1,7 @@
 ﻿import type { Item } from '../item-model/index.ts'
 const weapons = new Set([
   'Bows','Wands','Staves','Quarterstaves','Crossbows','Spears','Sceptres',
-  'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans'
+  'One Hand Maces','Two Hand Maces','Claws','Daggers','Flails','Talismans','One Hand Swords','Two Hand Swords'
 ])
 export function isWeapon(item: Item) {
   return weapons.has(item.category ?? '')

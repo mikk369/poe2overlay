@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Hover price checks and market references
+
+- Added a session-only Ctrl+Alt+D hover shortcut with alternate letters, a single local Windows OCR read and a separate clipboard shortcut that opens Price.
+- Added opt-in POE2FUN same-base rare asks, league confirmation, snapshot expiry, local modifier and corruption filters and rate-limit handling. The offline estimator stays independent.
+- Added automatic follow-up poe.ninja aggregate checks, limited currency stack OCR, sword filters, local build clues and browser shortcuts for trade, builds, crafting and item data.
+- Added synthetic OCR, provider, input validation, shortcut, filtering, isolation and desktop regression checks. Physical in-game hover recognition remains unverified.
+
 ### Milestone 5 - Windows private beta
 
 - Added unsigned x64 packaging with Electron fuse restrictions, work-area fitting and local tray diagnostics.

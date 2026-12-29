@@ -53,7 +53,7 @@ export function Rare({item,saved}:{item:Item,saved:()=>void}) {
         onChange={e => select(e.target.checked ? [...selected,option.id] : selected.filter(id => id !== option.id))}/>
       <span>{option.label}{option.evidence && <span className="filter-evidence">{option.evidence}</span>}</span>
     </label>)}
-    <button onClick={() => window.killroy.trade().catch(() => report('Browser unavailable.'))}>Open official trade</button>
+    <button onClick={() => window.killroy.reference('trade',false).catch(() => report('Browser unavailable.'))}>Open official trade</button>
     {error && <p role="alert">{error}</p>}
     {league.trim() && variant.trim() && <Worksheet key={scope} saved={saved} item={item} league={league.trim()} unit={unit} filters={filters}/>}
   </section>

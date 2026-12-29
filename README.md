@@ -1,6 +1,6 @@
 # killroy · PoE2 item inspector
 
-Independent Windows 10/11 desktop companion. Inspect one manually copied English item offline, or opt into [market aggregates](#optional-poeninja-aggregates) from a configured backend. No affiliation with Grinding Gear Games.
+Independent Windows 10/11 desktop companion. Inspect English items offline or enable [hover checks and rare asking prices](#hover-checks-and-rare-asking-prices). [Currency and unique aggregates](#optional-poeninja-aggregates) use a separate backend. No affiliation with Grinding Gear Games.
 
 ## Windows x64 private beta
 
@@ -42,7 +42,7 @@ npm.cmd run dev
 
 1. Select **Try example item**. Look for **Azure Mantle**, item level **78**, quality **15%** and **Corrupted**.
 2. Select **Price** to see a fictional example. Select **Clear** to return to the start.
-3. Open [the sample item](fixtures/items/example.txt) in a text editor. Press **Ctrl+A**, then **Ctrl+C**. In killroy, click **Inspect clipboard**. The same item should appear. This time **Price** should say **Live pricing unavailable**.
+3. Open [the sample item](fixtures/items/example.txt) in a text editor. Press **Ctrl+A**, then **Ctrl+C**. In killroy, click **Inspect clipboard**. The same item should appear. This time **Price** should offer the rare worksheet and POE2FUN setup without fictional prices.
 4. With killroy focused, press **Esc** to hide it. Click its diamond icon in the Windows notification area to reopen it. Check hidden icons if needed. To exit completely, right-click the icon and choose **Quit killroy**.
 
 Ready to try a real item? Follow [Inspect an item](#inspect-an-item).
@@ -67,14 +67,32 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 
 ## Inspect an item
 
+For the full parser, worksheet and craft simulator, use the clipboard or paste. For a quick price check without copying, use [hover mode](#hover-checks-and-rare-asking-prices).
+
 1. Open the game in windowed or borderless mode. Hover an item and press Ctrl+C yourself.
-2. Press **Ctrl+Shift+I** or use **Inspect clipboard** in the panel or tray. This global shortcut works outside the game too. Each request reads text once. Opening the panel alone does not read anything.
+2. Press **Ctrl+Shift+I** to go straight to Price or use **Inspect clipboard** in the panel or tray to open Item. This global shortcut works outside the game too. Each request reads text once. Opening the panel alone does not read anything.
 3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. **Cancel** discards your draft. An oversized paste clears the field so a partial item cannot be inspected. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
 On show, killroy checks whether the panel is still always on top. If the default window level fails, it uses [Electron’s pop-up menu level](https://www.electronjs.org/docs/latest/api/base-window#winsetalwaysontopflag-level-relativelevel), which can place the panel above the Windows taskbar.
 
 The shortcut in shortcut.txt and explicitly recorded sales in sales.json are saved under Electron's userData folder (normally %APPDATA%\killroy). Until you save a new shortcut, killroy can reuse the previous facet-inspector shortcut. Hide retains the current view in memory. No telemetry, account access or game automation. Market requests are off by default.
+
+## Hover checks and rare asking prices
+
+1. In **Hotkey**, choose **Enable hover check**. The default is **Ctrl+Alt+D**. If another program owns it, choose a different letter. The clipboard shortcut stays separate.
+2. Choose **Load POE2FUN league** and check the published league. Only select **Enable checks** if it matches your game. This personal, non-commercial integration works in the packaged beta without a separate backend. If the league differs, use the manual worksheet.
+3. Hide the panel with Esc. In windowed or borderless PoE2, hover one item and press the hover shortcut once. Keep the tooltip visible until the panel appears. Verify the base, state and rolls against **Hover text**. If recognition is ambiguous, select a supported base or use Ctrl+C and the clipboard shortcut.
+4. The table shows recent **asking prices** for rares of that base, even if the hovered item has another rarity. Inspect a row to compare modifiers. Tick lines to require them and filter corruption separately. **Ignore roll values** explicitly widens the comparison to matching wording. Other properties may differ. The app cannot determine sale probability.
+5. **Stop POE2FUN checks** turns off automatic rare queries. **Clear** drops the displayed import and both market selections. Disable hover under **Hotkey** to release that shortcut. Hover and market choices reset on restart or renderer recovery.
+
+**Screen privacy** — Hover mode uses Windows PowerShell and the installed Windows English OCR engine. A press reads one visible region up to 1440 × 1440 pixels around the pointer, clipped to the foreground window titled `Path of Exile 2`. Other visible text, including overlays or chat, may be included. The image stays in memory in the helper. Recognized text stays local. This path never requests clipboard access, sends keys or monitors the screen. Font, scale, localization, competing tooltips and exclusive fullscreen can prevent a match. Real game capture remains unverified.
+
+**Rare source** — [POE2FUN's documented MCP service](https://poe2fun.com/crafting/mcp) and [terms](https://poe2fun.com/terms) were reviewed December 29, 2026 for private use. The main process loads the catalog and requests a single compact page for an exact catalog base and category, pinned to its batch. Only public catalog fields and fixed query parameters leave the PC, along with ordinary connection metadata. The provider can learn which bases you check. No account or API key is needed. The app keeps up to 24 parsed samples in memory for the current batch, allows one lookup at a time, spaces new listing requests by five seconds and honors Retry-After. Quit to discard all cached data.
+
+Only the first five records at most from each of eight Divine bands are requested, excluding sub-Divine prices and the 300+ band. The service can return fewer. Duplicate IDs and rows lacking required evidence are skipped. The table hides snapshots at least an hour old. This partial, price-stratified sample never feeds the worksheet estimator. There is no automatic official trade search, confirmation of sales or inference of low value from missing listings.
+
+**Builds and references** — The Builds tab and hover results group matching text into potential build themes. Browser buttons open official Trade, poe.ninja builds and economy, POE2FUN, POE2WAY, PoE2 Scout, PoE Overlay, PoE2DB, InfinityBuilds, Hiddenstat, myPoe2Forge, PoE2 Overlord, Craft of Exile, PoE2 Crafting Guide and PoE2 Dictionary. Several link directly to Withered Wand when recognized. Check patch and league on each site. No pages are scraped and the [poe.ninja builds API](https://poe.ninja/docs/api) is closed to third parties.
 
 ## Currency and unique observations
 
@@ -95,9 +113,11 @@ Enter the project's public HTTPS URL or an operator email when prompted, or supp
 **Using the Price tab**
 
 1. Inspect currency with a stack size or an identified unique with a known base. Choose **Price → Load leagues**.
-2. Select your league and the relevant exchange category, then **Check aggregate**. The app remembers the league in memory for up to an hour. Each new lookup needs a click. **Clear**, **Reload leagues** and quitting discard the selection.
+2. Select your league and the relevant exchange category, then **Check aggregate**. Optionally tick **Check this league automatically** for later supported Price views, including the clipboard shortcut. A league or category change disables this option. **Clear**, **Reload leagues**, expiry after an hour and quitting discard the active selection.
 3. For uniques, confirm the provider variant and corruption state against the original text. Check rolls, sockets and quality separately.
 4. Check the retrieval time, source unit and evidence. Exchange quotes require positive traded volume. Unique quotes require at least five listings. The app hides ambiguous, missing, future or hour-old observations. Retrieval time accounts for HTTP cache age. The underlying market update time can be earlier. Aggregates do not establish sale prices.
+
+Hover recognizes an explicit stack under a Divine, Exalted, Chaos or Regal Orb or an Orb of Alchemy, Augmentation, Transmutation or Annulment. Use the Currency category for these. Verify the OCR quantity. For unique aggregates use clipboard or paste.
 
 Conversions use only rates from that overview. A reference orb converted back into its own unit keeps its exact stack size. If the round trip differs by more than 1%, killroy flags inconsistent rates and hides the quote. This tolerance is an app setting in code for provider rounding.
 
@@ -125,7 +145,7 @@ The service uses the documented PoE2 economy routes, validates active leagues, l
 
 ## Rare price worksheet
 
-Inspect an identified rare with a known base and choose **Price**. Try the [practice bow](fixtures/items/rare-bow.txt) or [practice coat](fixtures/items/rare-armour.txt) without the game. Rare comparisons work offline. The trade button opens the official site for a manual search. The app never fetches individual listings.
+Inspect an identified rare with a known base and choose **Price**. Try the [practice bow](fixtures/items/rare-bow.txt) or [practice coat](fixtures/items/rare-armour.txt) without the game. The worksheet works offline independently of optional POE2FUN results. The trade button opens the official site for a manual search.
 
 1. Enter league, variant and state. Select one currency and the lines that matter for this item. Check category, base and item level against the original text.
 2. Choose **Exact** to reproduce the selected values on trade. Alternatively, choose **Ranges** and widen one or more bounds. Each interval must include the original value. The worksheet lists the changes. All other selected values stay exact.
@@ -168,7 +188,7 @@ Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets
 
 - **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
-- **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. No automatic listings or saved worksheets. In-game matching and calibration against real sales remain unverified.
+- **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. Optional POE2FUN rare asks and local build clues. The client retrieved 32 Withered Wand asks in Conquerors of Wraeclast on December 29, 2026. No saved worksheets. In-game matching and calibration against real sales remain unverified.
 - **M4** Five currency actions, affix slot ranges, two craft paths, optional material quotes and manual sale scenarios. Patch eligibility and sale values require player verification.
 - **M5** Local Windows beta, optional per-user installation, verified packaging, display fitting, crash recovery, diagnostics and resource profiling. Signing and the physical Windows and in-game checks below remain open.
 
@@ -177,6 +197,8 @@ See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development r
 Fixtures are synthetic. Input is limited to 32,768 UTF-16 code units. Repeated item level, quality, socket and stack fields are flagged for manual review. The inspector also flags empty modifier headers, malformed number grouping and modifier values outside the safe integer range. It reads English thousands separators and keeps both ends of ranges such as `10-20` and `-5--2`. Unmarked modifiers are heuristic. Unknown lines can include descriptions and new patch formats. No complete base dictionary, localization or tier resolution. Verify against original text before relying on a field.
 
 ## Automated Windows checks
+
+The unit suite exercises Windows OCR on an in-memory synthetic tooltip when English OCR is installed. Desktop tests inject recognized text and a synthetic POE2FUN response. They check hover registration, no clipboard reads on hover, filtering, a fixed browser destination, recovery and automatic aggregate lookup.
 
 The desktop suite simulates a 320 × 390 work area, monitor removal, a new item format, an observation expiring while hidden and a renderer failure. It checks that recovery keeps the panel hidden without reading the clipboard. Price refresh timers pause while hidden and immediately recheck freshness on return.
 
@@ -195,6 +217,6 @@ After building, `npm.cmd run test:desktop` launches Electron with a temporary pr
 ## Windows acceptance checks still required
 
 - Verify physical tray clicks for show/hide/quit, physical Esc, focus return and shortcut release on exit.
-- Check physical hotkey activation and conflicts with a shortcut owned by another application.
+- Check physical hotkey activation, foreground window title, OCR accuracy, Ctrl+Alt+D conflicts, focus return and alternate hover bindings in PoE2.
 - Compare clipboard and paste with real English samples. Check malformed text, Clear, unknown fields and demo-only prices.
 - Check resize, multi-monitor positioning, DPI scaling and always-on-top behavior over borderless and windowed PoE2. Exclusive fullscreen is unverified.

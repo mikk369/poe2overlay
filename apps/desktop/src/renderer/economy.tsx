@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import type { Item } from '../../../../packages/item-model'
 import type { League, Catalog, Category } from '../../../../packages/market-providers/catalog'
 import { hour } from '../../../../packages/market-providers/catalog'
 import { aggregate, freshness, matches, supported } from '../../../../packages/market-providers/match'
 import { useTime } from './market'
 
-export type LeagueSelection = { leagues: League[], league: string, expires: number }
+export type LeagueSelection = { leagues: League[], league: string, expires: number, auto?:boolean, exchange?:Category }
 
 type Props = {
   item: Item
@@ -19,10 +19,14 @@ export function Economy({ item, saved, remember }: Props) {
   const [selection, select] = useState(saved)
   const active = selection && selection.expires > now ? selection : undefined
   const { leagues = [], league = '' } = active ?? {}
-  const [category, choose] = useState(options[0])
+  const [category, choose] = useState(saved?.exchange && options.includes(saved.exchange) ? saved.exchange : options[0])
   const [catalog, show] = useState<Catalog>()
   const [busy, wait] = useState(false)
   const [error, report] = useState('')
+  // Each inspection mounts a fresh view. Never poll, retry or change category automatically.
+  useEffect(() => {
+    if (active?.auto && league && category) void load(true)
+  },[])
 
   async function load(overview: boolean) {
     wait(true)
@@ -52,7 +56,7 @@ export function Economy({ item, saved, remember }: Props) {
       {active && <>
         <label>Trade league
           <select disabled={busy} value={league} onChange={e => {
-            const next = { ...active, league: e.target.value }
+            const next = { ...active, league: e.target.value, auto:false }
             select(next)
             remember(next)
             show(undefined)
@@ -63,10 +67,23 @@ export function Economy({ item, saved, remember }: Props) {
           </select>
         </label>
         {options.length > 1 && <label>Exchange category
-          <select disabled={busy} value={category} onChange={e => {choose(e.target.value as Category); show(undefined); report('')}}>
+          <select disabled={busy} value={category} onChange={e => {
+            const exchange = e.target.value as Category
+            choose(exchange)
+            const next = {...active,exchange,auto:false}
+            select(next)
+            remember(next)
+            show(undefined)
+            report('')
+          }}>
             {options.map(c => <option key={c} value={c}>{c === 'Ritual' ? 'Omens' : c}</option>)}
           </select>
         </label>}
+        {league && <label><input type="checkbox" disabled={busy} checked={!!active.auto} onChange={e => {
+          const next = {...active,auto:e.target.checked}
+          select(next)
+          remember(next)
+        }}/>Check this league automatically on future Price views</label>}
       </>}
       <div className="row">
         {leagues.length > 0 && <button className="primary" disabled={!league || busy} onClick={() => load(true)}>Check aggregate</button>}

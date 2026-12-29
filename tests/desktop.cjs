@@ -16,6 +16,25 @@ if (process.argv[3] === 'second') {
 }
 let reads = 0
 const requests = []
+const gearLog = []
+const shortcuts = new Map()
+const external = []
+let hoverReads = 0
+if (process.argv[3] === 'initial') {
+  const {globalShortcut,shell} = require('electron')
+  const register = globalShortcut.register.bind(globalShortcut)
+  globalShortcut.register = (key,callback) => {
+    const active = register(key,callback)
+    if (active) shortcuts.set(key,callback)
+    return active
+  }
+  shell.openExternal = async url => { external.push(url) }
+  globalThis.fetch = require('../fixtures/market/gear.cjs').fixture(Date.now(),gearLog)
+  require('../dist/apps/desktop/src/main/hover.js').hoverOnce = async () => {
+    hoverReads++
+    return {data:'Practice\nWITHERED WAND\n10% increased Cast Speed\n<img src=x>'}
+  }
+}
 assert.equal(process.env.KILLROY_CONTACT, undefined)
 if (process.argv[3] === 'economy') {
   const request = globalThis.fetch
@@ -97,6 +116,7 @@ async function check(win) {
     await click('Check aggregate')
     await visible('1.75 Divine')
     await visible('17.5 Chaos')
+    await run('document.querySelector("section input[type=checkbox]").click()')
     sample = readFileSync(join(__dirname,'../fixtures/items/normal.txt'),'utf8')
     await click('Inspect clipboard')
     await visible('Training Boots')
@@ -120,9 +140,8 @@ async function check(win) {
     await click('Price')
     await visible('First')
     assert.equal(await run('document.querySelector("section select").value'),'A')
-    assert.equal(requests.length,4)
-    await click('Check aggregate')
     await visible('Verify against the item')
+    assert.equal(requests.length,5)
     assert.equal(await run('document.body.textContent.includes("12 Exalted")'),false)
     await choose(1,'0')
     await visible('12 Exalted')
@@ -183,7 +202,49 @@ async function check(win) {
   assert.equal(globalShortcut.isRegistered(initial.key), false)
   assert.ok((await change('Control+Alt+Delete')).error)
   assert.equal(reads, 0)
+  assert.equal(gearLog.length,0)
+  await click('Enable hover check')
+  await until(() => run('document.body.textContent.includes("Disable hover check") || !!document.querySelector("[role=alert]")'), 'hover registration')
+  let hoverKey = 'Control+Alt+D'
+  if (!globalShortcut.isRegistered(hoverKey)) {
+    console.log('Ctrl+Alt+D unavailable, checking alternate hover key')
+    for (const key of candidates.filter(k => k !== occupied)) {
+      if (await run('window.killroy.hover('+JSON.stringify(key)+')')) { hoverKey = key; break }
+    }
+    await run(`(() => {
+      const select = document.querySelector('[aria-label="Hover shortcut"]')
+      select.value = ${JSON.stringify(hoverKey)}
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    })()`)
+    await click('Enable hover check')
+  }
+  await visible('Disable hover check')
+  assert.ok((await change(hoverKey)).error)
+  await click('Load POE2FUN league')
+  await visible('Enable checks')
+  await click('Enable checks')
+  await visible('Stop checks')
   await click('Done')
+  assert.equal(gearLog.length,3)
+  shortcuts.get(hoverKey)()
+  await visible('2 of 2 asks')
+  win.setSize(380,420)
+  await until(() => run('Math.abs(innerWidth - 380) <= 2'), 'narrow hover check')
+  assert.ok(await run('document.querySelector("main").scrollWidth <= document.querySelector("main").clientWidth'))
+  assert.equal(hoverReads,1)
+  assert.equal(reads,0)
+  assert.equal(gearLog.length,4)
+  assert.equal(await run('document.querySelectorAll("img").length'),0)
+  await run('document.querySelector(".asks .trade-filter input").click()')
+  await visible('1 of 2 asks')
+  await run('document.querySelector(".asks .row input").click()')
+  await visible('2 of 2 asks')
+  await visible('Spellcaster')
+  await click('Hiddenstat')
+  await until(() => external.length === 1,'wand reference')
+  assert.deepEqual(external,['https://hiddenstat.gg/poe2/items/withered-wand'])
+  await click('Clear')
+  await visible('Try example')
   await click('Try example')
   await visible('Azure Mantle')
   await click('Price')
@@ -192,7 +253,7 @@ async function check(win) {
   await click('Inspect clipboard')
   await visible('Original text')
   await click('Price')
-  await visible('Live pricing unavailable')
+  await visible('Load POE2FUN league')
   assert.equal(await run('document.body.textContent.includes("Fictional example")'), false)
   assert.equal(reads, 1)
   await click('Clear')
@@ -220,7 +281,7 @@ async function check(win) {
   await click('Inspect text')
   await visible('Azure Mantle')
   await click('Price')
-  await visible('Live pricing unavailable')
+  await visible('Load POE2FUN league')
   assert.equal(await run('document.body.textContent.includes("Fictional example")'), false)
   await run('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))')
   await until(() => !win.isVisible(), 'hidden window')
@@ -461,9 +522,11 @@ async function check(win) {
   assert.match(diagnostics,/reloaded after failure/)
   assert.equal(await run('document.body.textContent.includes("Winter Eye")'),false)
   assert.equal(reads,9)
+  assert.equal(globalShortcut.isRegistered(hoverKey),false)
   assert.deepEqual(await settings(),{key:occupied,active:true})
-  await click('Inspect clipboard')
+  shortcuts.get(occupied)()
   await visible('Winter Eye')
+  await visible('Manual aggregate')
   assert.equal(reads,10)
   console.log('Desktop checks passed')
 }

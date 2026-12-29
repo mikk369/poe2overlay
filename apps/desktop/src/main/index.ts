@@ -1,5 +1,8 @@
 import { fit, minimum } from './bounds'
 import { economyClient } from './economy'
+import { gearClient } from './gear'
+import { hoverOnce } from './hover'
+import { reference } from './references'
 import { journal, validAmount } from './sales'
 import { captureOnce } from './capture'
 import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, screen, dialog, shell, nativeImage, Tray } from 'electron'
@@ -65,15 +68,42 @@ else app.whenReady().then(async () => {
     if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'pop-up-menu')
     win.focus()
   }
-  function inspect() {
+  let generation = 0
+  let hover:string | null = null
+  let reading = false
+  async function checkHover() {
+    if (!hover || reading || recovering || quitting || web.isDestroyed() || web.isLoadingMainFrame()) return
+    const token = ++generation
+    reading = true
+    try {
+      const result = await hoverOnce().catch(() => ({error:'Windows OCR unavailable.'}))
+      if (token !== generation || quitting || web.isDestroyed() || recovering) return
+      show()
+      web.send('tooltip',result)
+    } finally { reading = false }
+  }
+  function setHover(key:string | null) {
+    if (key === hover) return hover
+    if (key) {
+      try {
+        if (globalShortcut.isRegistered(key) || !globalShortcut.register(key,checkHover)) return hover
+      } catch { return hover }
+    }
+    ++generation
+    if (hover) globalShortcut.unregister(hover)
+    hover = key
+    return hover
+  }
+  function inspect(price = false) {
     if (recovering || quitting || web.isDestroyed() || web.isLoadingMainFrame()) return
+    ++generation
     show()
     const text = captureOnce(() => clipboard.readText())
-    web.send('item', text)
+    web.send('item', text, price)
   }
 
   const file = join(app.getPath('userData'), 'shortcut.txt')
-  const keys = shortcuts(key => globalShortcut.register(key, inspect),
+  const keys = shortcuts(key => key !== hover && globalShortcut.register(key, () => inspect(true)),
     key => globalShortcut.unregister(key), key => saveShortcut(file, key))
   let initial = keys.settings().key
   try {
@@ -115,9 +145,22 @@ else app.whenReady().then(async () => {
     return economy.overview(league, category)
   })
   const sales = journal(join(app.getPath('userData'), 'sales.json'))
-  ipcMain.handle('trade', event => {
+  const gear = gearClient()
+  ipcMain.handle('hover', (event,key:unknown) => {
+    if (!trusted(event) || (key !== null && !validKey(key))) throw Error('Invalid request')
+    return setHover(key)
+  })
+  ipcMain.handle('gearLeague', event => {
     if (!trusted(event)) throw Error('Invalid sender')
-    return shell.openExternal('https://www.pathofexile.com/trade2')
+    return gear.league()
+  })
+  ipcMain.handle('gearAsks', (event,batch:unknown,index:unknown) => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return gear.asks(batch,index)
+  })
+  ipcMain.handle('reference', (event,id:unknown,withered:unknown) => {
+    if (!trusted(event)) throw Error('Invalid sender')
+    return shell.openExternal(reference(id,withered))
   })
   ipcMain.handle('ask', (event, amount:unknown, unit:unknown) => {
     if (!trusted(event) || !validAmount(amount, unit)) throw Error('Invalid price')
@@ -140,6 +183,7 @@ else app.whenReady().then(async () => {
   try { await win.loadFile(page) }
   catch { unavailable(); return }
   web.on('render-process-gone', async () => {
+    setHover(null)
     if (quitting || win.isDestroyed()) return
     if (recovered || recovering) return unavailable()
     recovering = true
@@ -159,7 +203,7 @@ else app.whenReady().then(async () => {
   tray.on('click', show)
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show inspector', click: show },
-    { label: 'Inspect clipboard', click: inspect },
+    { label: 'Inspect clipboard', click: () => inspect() },
     { label: 'Diagnostics', click: () => {
       const display = screen.getDisplayMatching(win.getBounds())
       const {width,height} = display.workArea
@@ -172,7 +216,8 @@ else app.whenReady().then(async () => {
           'App working sets ' + Math.round(memory / 1024) + ' MiB across ' + metrics.length + ' processes',
           'Inspector ' + (recovering ? 'reloading' : recovered ? 'reloaded after failure' : 'running'),
           'Shortcut ' + (keys.settings().active ? 'active' : 'inactive'),
-          economy.enabled ? 'Economy service configured' : 'Manual market data only', 'Craft rules v2'].join('\n')
+          'Hover check ' + (hover ?? 'off'),
+          economy.enabled ? 'poe.ninja service configured' : 'poe.ninja service off', 'Craft rules v2'].join('\n')
       })
     } },
     { label: 'Hide', click: () => win.hide() },

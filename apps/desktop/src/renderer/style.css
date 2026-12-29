@@ -60,6 +60,28 @@ section nav { margin-top:16px }
 .craft-table th:first-child { width:46%; text-align:left }
 .craft-table tbody th { color:#bcd1d9; font-weight:400 }
 .material-price { border-bottom:1px solid #35454e; padding:6px 0 }
+.asks, .gear-setup, .research { font-size:13px; padding:12px }
+.asks p, .gear-setup p { margin:6px 0 }
+.asks time, .quiet { color:#bcd1d9; font-size:12px }
+.ask-grid { display:grid; grid-template-columns:1fr .75fr 1.8fr 1fr; gap:4px; padding:5px 7px; font-variant-numeric:tabular-nums }
+.ask-grid b { letter-spacing:0; font-size:12px }
+.ask-list { max-height:44vh; overflow:auto }
+.asks label { margin:4px 0 }
+.asks .row { margin-bottom:5px }
+.asks .trade-filter { border-top:1px solid #33454e; padding-top:4px }
+.asks>.ask-grid { padding-bottom:2px }
+.asks details summary:hover { background:#344952 }
+.ask-list details { margin:0; color:#d5dfe6 }
+.ask-list details:nth-child(odd) { background:#23333d }
+.ask-list details[open] { background:#10171c; padding-bottom:6px }
+.ask-list details div { padding:2px 8px; color:#acbbc5 }
+.ask-list details .shared { color:#82e0c3 }
+.ask-grid span:first-child { color:#ffe1a7; font-weight:600 }
+.hover-hint { margin-top:10px }
+.research button, .asks select, .quiet { padding:5px 8px }
+.research details { margin:6px 0 }
+.research details div { padding:3px 12px }
+.research summary { color:#e4edf0 }
 
 @media (max-width:379px) {
   header span, footer span { display:none }

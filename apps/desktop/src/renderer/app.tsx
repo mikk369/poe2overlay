@@ -4,6 +4,9 @@ import { eligible } from '../../../../packages/pricing-engine'
 import { Craft } from './craft'
 import { Market, market } from './market'
 import { Economy } from './economy'
+import { Gear, GearSetup, Research } from './research'
+import type { Session } from './research'
+import { tooltipStack } from '../../../../packages/item-parser/tooltip'
 import type { LeagueSelection } from './economy'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -31,7 +34,7 @@ function Settings({ current, update }: { current: Shortcut, update: (result: Sho
       <button onClick={async () => update(await api.change(prefix + '+' + letter))}>Apply</button>
     </div>
     {current.error && <p role="alert">{current.error}</p>}
-    <p>This shortcut reads the clipboard once, even outside the game.</p>
+    <p>This shortcut reads the clipboard once and opens Price, even outside the game.</p>
   </section>
 }
 
@@ -98,16 +101,26 @@ function App() {
   const [demo, mark] = useState(false)
   const [connected, configure] = useState(false)
   const [league, rememberLeague] = useState<LeagueSelection>()
+  const [session,setSession] = useState<Session>({enabled:false})
+  const [hover,setHover] = useState<string|null>(null)
+  const [hoverKey,chooseHover] = useState('Control+Alt+D')
+  const [tooltip,read] = useState<string>()
+  const [conflict,warn] = useState(false)
 
-  function inspect(text: string | null, example = false) {
+  function reset() {
     toggle(false)
     edit(false)
     panel.current?.scrollTo(0, 0)
     advance(n => n + 1)
-    mark(example)
-    open('Item')
+    mark(false)
     report('')
+    read(undefined)
     select(undefined)
+  }
+  function inspect(text: string | null, example = false, price = false) {
+    reset()
+    mark(example)
+    open(price ? 'Price' : 'Item')
     try {
       if (text === null) throw Error('Clipboard unavailable or too large.')
       select(parseItem(text))
@@ -117,16 +130,47 @@ function App() {
     api.settings().then(update)
     api.economyEnabled().then(configure).catch(() => configure(false))
     window.onkeydown = e => { if (e.key === 'Escape') api.hide() }
-    return api.subscribe(text => inspect(text))
+    const unsubscribe = api.subscribe((text,price) => inspect(text,false,price))
+    const stop = api.onHover(result => {
+      reset()
+      if ('error' in result) report(result.error)
+      else read(result.data)
+    })
+    return () => { unsubscribe(); stop() }
   }, [])
   const quote = demo && item ? demoProvider.quote(item.raw) : null
   const lookup = connected && !demo && item && ['Unique','Currency'].includes(item.rarity)
+  const stack = tooltip && tooltipStack(tooltip)
+  const gear = {session,update:setSession}
+  async function applyHover(key:string|null) {
+    try {
+      const active = await api.hover(key)
+      setHover(active)
+      warn(active !== key)
+    } catch { warn(true) }
+  }
   return <>
     <header><b>◇ &nbsp; killroy</b><span>ITEM INSPECTOR</span>
       <button onClick={() => { panel.current?.scrollTo(0, 0); toggle(!settings) }}>{settings ? 'Done' : 'Hotkey'}</button>
       <button aria-label="Hide inspector" onClick={api.hide}>×</button></header>
     <main ref={panel}>
-      {settings && shortcut && <Settings current={shortcut} update={update}/>}
+      {settings && <>
+        <section>
+          <h2>Hover check · Windows OCR</h2>
+          <p>Each press reads one screen region near the pointer in the active Path of Exile 2 window. Other visible text may be included. Windows English OCR runs locally. No image is saved.</p>
+          <div className="row">
+            <select aria-label="Hover shortcut" value={hoverKey} onChange={e => {chooseHover(e.target.value);warn(false)}}>
+              {Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',letter =>
+                <option key={letter} value={'Control+Alt+'+letter}>Ctrl+Alt+{letter}</option>)}
+            </select>
+            {hover !== hoverKey && <button onClick={() => applyHover(hoverKey)}>{hover ? 'Change hover key' : 'Enable hover check'}</button>}
+            {hover && <button onClick={() => applyHover(null)}>Disable hover check</button>}
+          </div>
+          {conflict && <p role="alert">Shortcut unavailable. Choose a free letter or check other overlays.</p>}
+        </section>
+        <GearSetup {...gear}/>
+        {shortcut && <Settings current={shortcut} update={update}/>}
+      </>}
       {shortcut && !shortcut.active && <p role="alert">Shortcut inactive. Choose another in Hotkey.</p>}
       <div className="row">
         <button className="primary" onClick={api.inspect}>Inspect clipboard
@@ -135,15 +179,25 @@ function App() {
       </div>
       {paste && <PasteForm inspect={inspect}/>}
       {error && <p role="alert">{error}</p>}
-      {item ? <>
+      {hover && <small className="hover-hint">{hover.replace('Control','Ctrl')} · one screen read</small>}
+      {tooltip ? <div key={revision}>
+        <details><summary>Hover text · verify base and rolls</summary><pre>{tooltip}</pre></details>
+        {stack ? <>
+          <h1>{stack.name} × {stack.stack?.amount}</h1>
+          {connected ? <Economy item={stack} saved={league} remember={rememberLeague}/> : <p>Currency checks need the poe.ninja backend.</p>}
+        </> : !settings && <Gear {...gear} tooltip={tooltip}/>}
+        <Research tooltip={tooltip}/>
+      </div> : item ? <>
         <article><small>{demo && 'EXAMPLE  /  '}{item.rarity} · {item.category ?? 'Class unknown'}</small>
           <h1>{item.name}</h1>{item.base !== item.name && item.base}
           {item.states.length > 0 && <aside>{item.states.join(' · ')}</aside>}
         </article>
-        <nav>{['Item','Price','Craft'].map(s =>
+        <nav>{['Item','Price','Craft','Builds'].map(s =>
           <button key={s} aria-pressed={tab === s} onClick={() => open(s)}>{s}</button>)}</nav>
-        {tab === 'Item' ? <Details item={item}/> : tab === 'Price' ?
-          <div key={revision}>{lookup ? <Economy item={item} saved={league} remember={rememberLeague}/> : <section>Live pricing unavailable.
+        {tab === 'Item' ? <Details item={item}/> : tab === 'Builds' ? <Research item={item}/> : tab === 'Price' ?
+          <div key={revision}>{lookup ? <Economy item={item} saved={league} remember={rememberLeague}/> :
+          !demo && item.rarity === 'Rare' && item.base && !item.states.includes('Unidentified') ?
+            !settings && <Gear {...gear} item={item}/> : <section>Live pricing unavailable.
             {quote && <><h2>{quote.source} · {quote.samples} invented listings</h2>
               <strong>{quote.range}</strong>Illustrative asking range only.</>}
           </section>}
@@ -154,13 +208,14 @@ function App() {
           </div> : <Craft key={revision} item={item} connected={connected && !demo}/>}
       </> : <article className="empty">
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
-        <p>Hover an item in Path of Exile 2 and press Ctrl+C. Then use the shortcut above or choose Inspect clipboard.</p>
+        <p>For a rare price check without copying, {hover ? 'use ' : 'enable '}<b>{(hover ?? hoverKey).replace('Control','Ctrl')}</b> and choose the POE2FUN league under Hotkey.</p>
+        <p>For full item details, hover in Path of Exile 2, press Ctrl+C, then use Inspect clipboard.</p>
         <button onClick={() => inspect(demoProvider.example, true)}>Try example item →</button>
       </article>}
       <Sales key={salesVersion}/>
     </main>
-    <footer>Independent tool · {connected ? 'On request' : 'Offline'} {(item || error) && <button onClick={() => {
-      report(''); market.clear(); rememberLeague(undefined); select(undefined); edit(false)
+    <footer>Independent tool · {session.enabled || league?.auto ? 'Auto checks' : connected ? 'On request' : 'Offline'} {(item || tooltip || error) && <button onClick={() => {
+      reset(); market.clear(); rememberLeague(undefined); setSession({enabled:false})
     }}>Clear</button>}<span>Esc to hide</span></footer>
   </>
 }

@@ -5,7 +5,15 @@ contextBridge.exposeInMainWorld('killroy', {
   economyEnabled: () => ipcRenderer.invoke('economyEnabled'),
   leagues: () => ipcRenderer.invoke('leagues'),
   overview: (league, category) => ipcRenderer.invoke('overview', league, category),
-  trade: () => ipcRenderer.invoke('trade'),
+  reference: (id, withered) => ipcRenderer.invoke('reference', id, withered),
+  gearLeague: () => ipcRenderer.invoke('gearLeague'),
+  gearAsks: (batch,index) => ipcRenderer.invoke('gearAsks',batch,index),
+  hover: key => ipcRenderer.invoke('hover',key),
+  onHover(callback) {
+    const listener = (_event:unknown, result:Parameters<typeof callback>[0]) => callback(result)
+    ipcRenderer.on('tooltip',listener)
+    return () => { ipcRenderer.removeListener('tooltip',listener) }
+  },
   copyAsk: (amount, unit) => ipcRenderer.invoke('ask', amount, unit),
   sales: () => ipcRenderer.invoke('sales'),
   record: sale => ipcRenderer.invoke('record',sale),
@@ -15,7 +23,7 @@ contextBridge.exposeInMainWorld('killroy', {
   settings: () => ipcRenderer.invoke('settings'),
   change: key => ipcRenderer.invoke('change', key),
   subscribe(callback) {
-    const listener = (_event: unknown, text: string | null) => callback(text)
+    const listener = (_event: unknown, text: string | null, price:boolean) => callback(text,price)
     ipcRenderer.on('item', listener)
     return () => { ipcRenderer.removeListener('item', listener) }
   }
