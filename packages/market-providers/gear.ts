@@ -1,5 +1,5 @@
 import { hour, label, record } from './catalog.ts'
-import type { Item } from '../item-model/index.ts'
+import type { Item, ModifierLine } from '../item-model/index.ts'
 
 const classes: Record<string,string> = {
   Wand:'Wands', Bow:'Bows', Spear:'Spears', Quarterstaff:'Quarterstaves', Sceptre:'Sceptres',
@@ -105,15 +105,55 @@ export function listings(input:unknown, now:number, catalog:GearCatalog, target:
   return {...meta,rows,sampled}
 }
 
+export function displayedRollText(line:ModifierLine) {
+  if (!line.rolls?.length) return line.text
+  return line.text.replace(/(?<=\d)\([+-]?[\d,.]+-[+-]?[\d,.]+\)/g,'')
+}
+
 // The optional wording filter keeps signs, percentages, tags and number count.
 // Neither kind of text match establishes affix tier or slot.
 function normalize(text:string, wording:boolean) {
   const cleaned = plain(text).replace(/ \(explicit\)$/i,'').trim().toLowerCase()
   return wording ? cleaned.replace(/\d+(?:,\d{3})*(?:\.\d+)?/g,'#') : cleaned
 }
-export function compareMods(row:AskingRow, lines:string[], wording=false) {
-  const wanted = new Set(lines.map(line => normalize(line,wording)))
-  return row.mods.filter(m => wanted.delete(normalize(m,wording)))
+// Require one leading value and no other numbers. Keep the sign, percent
+// marker and all annotations in the wording key even for a minimum filter.
+function singleRoll(text:string) {
+  const match = normalize(text,false).match(/^([+-]?(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\.\d{1,4})?)%?\s+[^\d#]+$/)
+  if (match) return Number(match[1].replaceAll(',',''))
+}
+
+export function rollStops(rows:AskingRow[], line:string) {
+  const original = singleRoll(line)
+  if (original === undefined) return []
+  const key = normalize(line,true)
+  const values = new Set([original])
+  for (const row of rows) {
+    for (const mod of row.mods) {
+      if (normalize(mod,true) !== key) continue
+      const value = singleRoll(mod)
+      if (value !== undefined) values.add(value)
+    }
+  }
+  return [...values].sort((a,b) => a-b)
+}
+
+export function compareMods(row:AskingRow, lines:string[], wording=false, minimums?:ReadonlyMap<string,number>) {
+  const wanted = new Set<string>()
+  const thresholds = new Map<string,number>()
+  for (const line of lines) {
+    const min = minimums?.get(line)
+    if (min === undefined) wanted.add(normalize(line,wording))
+    else if (singleRoll(line) !== undefined) thresholds.set(normalize(line,true),min)
+  }
+  return row.mods.filter(m => {
+    if (wanted.delete(normalize(m,wording))) return true
+    if (!thresholds.size) return false
+    const key = normalize(m,true)
+    const min = thresholds.get(key)
+    const value = singleRoll(m)
+    return min !== undefined && value !== undefined && value >= min && thresholds.delete(key)
+  })
 }
 
 export function selectableLines(rows:AskingRow[], lines:string[]) {

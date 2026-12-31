@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Item checks, craft outcomes and rare comparisons
+
+- Added **Try mod check**, copied tier badges, per-value range bars, weapon DPS and a preview of standard slots and craft options. The clipboard shortcut can open Item, Price or Craft for this session.
+- Added optional prefix and suffix scenarios to the craft planner. Replaying a path checks available slots after each step.
+- Added minimum roll sliders, optional comparison without printed bounds, price sorting and a wide two-column view for POE2FUN samples. Filters stay local.
+- Added synthetic parser, slot, listing and Electron regression checks. Real in-game text and physical hotkeys remain unverified.
+
 ### Hover shortcut and window focus
 
 - Hide the inspector before checking the foreground game and discard late results after a user dismissal. Added **Hide for game** alongside the shortcut.

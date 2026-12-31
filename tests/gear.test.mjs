@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gearClient } from '../apps/desktop/src/main/gear.ts'
-import { compareMods, gearCatalog, identifyBase, listings, selectableLines } from '../packages/market-providers/gear.ts'
+import { compareMods, gearCatalog, identifyBase, listings, rollStops, selectableLines } from '../packages/market-providers/gear.ts'
 import { reference } from '../apps/desktop/src/main/references.ts'
 import { tooltipStack } from '../packages/item-parser/tooltip.ts'
 import { buildLeads } from '../packages/pricing-engine/builds.ts'
 import gear from '../fixtures/market/gear.cjs'
+import { parseItem } from '../packages/item-parser/index.ts'
+import { displayedRollText } from '../packages/market-providers/gear.ts'
 
 const now = Date.parse('2026-01-01T10:00:00Z')
 const sample = gear.samples(now)
@@ -101,6 +103,30 @@ test('roll matching is exact unless explicitly widened and sign and state tags s
   for (const line of ['-12% increased Cast Speed','12% increased Cast Speed (implicit)'])
     assert.equal(compareMods(rows[1],[line],true).length,0)
   assert.deepEqual(buildLeads(lines)[0].evidence,lines.slice(0,2))
+})
+
+test('only validated bounds can be omitted and the source lines remain intact',()=>{
+  const lines = ['Adds 4(3-5) to 8(7-9) Fire Damage','-1.5(-2.5--1)% to Cold Resistance (implicit)',
+    '+8(2-6) to Life','10(,1-15)% increased Speed']
+  const item = parseItem(['Rarity: Magic','Bow','--------','{ Prefix Modifier }',...lines].join('\n'))
+  assert.deepEqual(item.modifiers.map(displayedRollText),[
+    'Adds 4 to 8 Fire Damage','-1.5% to Cold Resistance (implicit)',lines[2],lines[3]])
+  assert.deepEqual(item.modifiers.map(l=>l.text),lines)
+})
+
+test('a roll floor only relaxes its own single-value line and keeps annotations and signs',()=>{
+  const first = '-1.5% to Cold Resistance', second = '+10 to Life'
+  const mods = ['-2% to Cold Resistance','-1% to Cold Resistance','+9 to Life',
+    '+8% to Cold Resistance','-1% to Cold Resistance (implicit)','-1 to Cold Resistance']
+  const row = {mods}
+  assert.deepEqual(rollStops([row],first),[-2,-1.5,-1])
+  const floors = new Map([[first,-1.5]])
+  assert.deepEqual(compareMods(row,[first,second],false,floors),[mods[1]])
+  floors.set(second,9)
+  assert.deepEqual(compareMods(row,[first,second],false,floors),[mods[1],mods[2]])
+  assert.deepEqual(rollStops([{mods:['+1,250 to Life']}],second),[10,1250])
+  for (const line of ['Adds 1 to 5 Damage','+12(10-20) to Life','10% increased Level 2 Spell Damage','+1,20 to Life'])
+    assert.deepEqual(rollStops([row],line),[])
 })
 
 test('MCP receives only provider catalog keys and fixed bands, caches a batch and rejects stale lookups',async()=>{

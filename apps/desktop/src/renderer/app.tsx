@@ -11,7 +11,8 @@ import type { LeagueSelection } from './economy'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Bridge, Shortcut } from '../bridge'
-import type { Item, ModifierLine } from '../../../../packages/item-model'
+import type { Item } from '../../../../packages/item-model'
+import { ItemCheck, Modifiers } from './modifiers'
 import { parseItem } from '../../../../packages/item-parser'
 import { demoProvider } from '../../../../packages/mock-provider'
 import './style.css'
@@ -19,7 +20,9 @@ import './style.css'
 declare global { interface Window { killroy: Bridge } }
 const api = window.killroy
 
-function Settings({ current, update }: { current: Shortcut, update: (result: Shortcut) => void }) {
+function Settings({ current, update, landing, changeTab }: {
+  current: Shortcut, update: (result: Shortcut) => void, landing:string, changeTab:(tab:string)=>void
+}) {
   const [prefix, setPrefix] = useState(current.key.slice(0, -2))
   const [letter, setLetter] = useState(current.key.slice(-1))
   return <section>
@@ -34,26 +37,13 @@ function Settings({ current, update }: { current: Shortcut, update: (result: Sho
       <button onClick={async () => update(await api.change(prefix + '+' + letter))}>Apply</button>
     </div>
     {current.error && <p role="alert">{current.error}</p>}
-    <p>This shortcut reads the clipboard once and opens Price, even outside the game.</p>
+    <label>Open with this shortcut · this session
+      <select aria-label="Shortcut tab" value={landing} onChange={e => changeTab(e.target.value)}>
+        {['Price','Item','Craft'].map(s => <option key={s}>{s}</option>)}
+      </select>
+    </label>
+    <p>This shortcut reads the clipboard once, even outside the game.</p>
   </section>
-}
-
-function Modifiers({ lines }: { lines: ModifierLine[] }) {
-  const groups: ModifierLine[][] = []
-  for (const line of lines) {
-    const previous = groups.at(-1)
-    if (previous && line.header && previous[0].header === line.header) previous.push(line)
-    else groups.push([line])
-  }
-  return <>
-    <h2>Modifiers</h2>
-    {groups.map((group, i) => <div className="mod" key={i}>
-      {group[0].header
-        ? <div className="mod-header">{group[0].header.text}</div>
-        : <small>{group[0].kind}</small>}
-      {group.map((line, j) => <div key={j}>{line.text}</div>)}
-    </div>)}
-  </>
 }
 
 function Details({ item }: { item: Item }) {
@@ -64,8 +54,9 @@ function Details({ item }: { item: Item }) {
   return <>
     <div className="stats">{fields.map(([label, value]) => value != null &&
       <div key={label}>{label}<strong>{value}</strong></div>)}</div>
+    <ItemCheck item={item}/>
     {item.properties.map((line,i) => <div key={i}>{line}</div>)}
-    {item.modifiers.length > 0 && <Modifiers lines={item.modifiers}/>}
+    {item.modifiers.length > 0 && <><h2>Modifiers</h2><Modifiers lines={item.modifiers}/></>}
     {item.unknown.length > 0 && <section><h2>Unrecognized · review manually</h2>
       {item.unknown.map((line,i) => <div key={i}>{line}</div>)}</section>}
     <details><summary>Original text</summary><pre>{item.raw}</pre></details>
@@ -96,6 +87,7 @@ function App() {
   const [item, select] = useState<Item>()
   const [error, report] = useState('')
   const [tab, open] = useState('Item')
+  const [landing, changeTab] = useState('Price')
   const [salesVersion, reloadSales] = useState(0)
   const [revision, advance] = useState(0)
   const [demo, mark] = useState(false)
@@ -117,10 +109,10 @@ function App() {
     read(undefined)
     select(undefined)
   }
-  function inspect(text: string | null, example = false, price = false) {
+  function inspect(text: string | null, example = false, destination = 'Item') {
     reset()
     mark(example)
-    open(price ? 'Price' : 'Item')
+    open(destination)
     try {
       if (text === null) throw Error('Clipboard unavailable or too large.')
       select(parseItem(text))
@@ -134,14 +126,14 @@ function App() {
       e.preventDefault()
       api.hide()
     }
-    const unsubscribe = api.subscribe((text,price) => inspect(text,false,price))
     const stop = api.onHover(result => {
       reset()
       if ('error' in result) report(result.error)
       else read(result.data)
     })
-    return () => { unsubscribe(); stop() }
+    return stop
   }, [])
+  useEffect(() => api.subscribe((text,shortcut) => inspect(text,false,shortcut ? landing : 'Item')), [landing])
   const quote = demo && item ? demoProvider.quote(item.raw) : null
   const lookup = connected && !demo && item && ['Unique','Currency'].includes(item.rarity)
   const stack = tooltip && tooltipStack(tooltip)
@@ -173,7 +165,7 @@ function App() {
           {conflict && <p role="alert">Shortcut unavailable. Choose a free letter or check other overlays.</p>}
         </section>
         <GearSetup {...gear}/>
-        {shortcut && <Settings current={shortcut} update={update}/>}
+        {shortcut && <Settings current={shortcut} update={update} landing={landing} changeTab={changeTab}/>}
       </>}
       {shortcut && !shortcut.active && <p role="alert">Shortcut inactive. Choose another in Hotkey.</p>}
       <div className="row">
@@ -217,7 +209,10 @@ function App() {
         <small>LOCAL INSPECTION</small><h1>Inspect an item</h1>
         <p>For a rare price check without copying, {hover ? 'use ' : 'enable '}<b>{(hover ?? hoverKey).replace('Control','Ctrl')}</b> and choose the POE2FUN league under Hotkey.</p>
         <p>For full item details, hover in Path of Exile 2, press Ctrl+C, then use Inspect clipboard.</p>
-        <button onClick={() => inspect(demoProvider.example, true)}>Try example item →</button>
+        <div className="row">
+          <button onClick={() => inspect(demoProvider.example, true)}>Try example item →</button>
+          <button onClick={() => inspect(demoProvider.modCheck, true)}>Try mod check →</button>
+        </div>
       </article>}
       <Sales key={salesVersion}/>
     </main>

@@ -11,11 +11,11 @@ export const rules = [
   {from:'Rare', to:'Rare', material:'Exalted Orb', added:1}
 ] as const
 export type Rule = typeof rules[number]
-export type Step = {material:Rule['material'], cost:number, to:Rule['to']}
+export type Step = {material:Rule['material'], cost:number, to:Rule['to'], addedPrefixes?:number}
 type Rarity = Rule['from']
 const limits = {Normal:0, Magic:1, Rare:3}
 type Affixes = { total:number, minPrefixes:number, maxPrefixes:number }
-type Stage = { rarity:Rarity, affixes?:Affixes }
+export type Stage = { rarity:Rarity, affixes?:Affixes }
 type Inspection = { error:string } | { stage:Stage, choices:Rule[] }
 
 function initial(item:Item): Stage | string {
@@ -56,14 +56,23 @@ function choicesFor({rarity,affixes}:Stage) {
     (rule.to !== rarity || (affixes && affixes.total + rule.added <= 2 * limits[rarity])))
 }
 
-function advance({affixes}:Stage, rule:Rule): Stage {
+function advance({affixes}:Stage, rule:Rule, addedPrefixes?:number): Stage | undefined {
   const rarity = rule.to
-  if (!affixes) return {rarity}
+  if (!affixes) return addedPrefixes === undefined ? {rarity} : undefined
+  if (addedPrefixes !== undefined &&
+      (!Number.isInteger(addedPrefixes) || addedPrefixes < 0 || addedPrefixes > rule.added)) return
   const total = affixes.total + rule.added
-  // Bound the possible split without choosing a side for an unknown roll.
-  const minPrefixes = Math.max(affixes.minPrefixes, total - limits[rarity])
-  const maxPrefixes = Math.min(affixes.maxPrefixes + rule.added, limits[rarity])
+  // Intersect this hypothetical split with both slot limits, including prior unknown outcomes.
+  const minPrefixes = Math.max(affixes.minPrefixes + (addedPrefixes ?? 0), total - limits[rarity])
+  const maxPrefixes = Math.min(affixes.maxPrefixes + (addedPrefixes ?? rule.added), limits[rarity])
+  if (minPrefixes > maxPrefixes) return
   return {rarity, affixes:{total,minPrefixes,maxPrefixes}}
+}
+
+export function possibleSplits(stage:Stage, rule:Rule) {
+  if (!stage.affixes || !choicesFor(stage).includes(rule)) return []
+  return Array.from({length:rule.added+1},(_,n) => n)
+    .filter(n => advance(stage,rule,n))
 }
 
 export function inspectPlan(item:Item, steps:readonly Step[]): Inspection {
@@ -73,7 +82,9 @@ export function inspectPlan(item:Item, steps:readonly Step[]): Inspection {
     const rule = choicesFor(stage).find(r => r.material === step.material && r.to === step.to)
     if (!rule || typeof step.cost !== 'number' || materialCost(String(step.cost)) === undefined)
       return {error:'Invalid craft step or cost.'}
-    stage = advance(stage, rule)
+    const next = advance(stage, rule, step.addedPrefixes)
+    if (!next) return {error:'Unsupported prefix and suffix split for this step.'}
+    stage = next
   }
   return {stage, choices:choicesFor(stage)}
 }

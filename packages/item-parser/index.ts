@@ -1,4 +1,26 @@
-import type { Item, ModifierHeader, ModifierLine } from '../item-model/index.ts'
+import type { Item, ModifierHeader, ModifierLine, Roll } from '../item-model/index.ts'
+
+// Accept adjacent value(low-high) triples only. A partial match in a damage
+// pair or a malformed annotation must not produce a misleading roll meter.
+function copiedRolls(text:string, values:number[]):Roll[] | undefined {
+  if (!text.includes('(') || !values.length || values.length % 3) return
+  const rolls:Roll[] = []
+  for (const match of text.matchAll(/(?:^|\s)([+-]?[\d,]+(?:\.\d+)?)\(([+-]?[\d,]+(?:\.\d+)?)-([+-]?[\d,]+(?:\.\d+)?)\)(?=%?(?:\s|$))/g)) {
+    const parts = match.slice(1)
+    if (parts.some(s => !/^[+-]?(?:\d{1,9}|\d{1,3}(?:,\d{3}){1,2})(?:\.\d{1,4})?$/.test(s))) return
+    const [value,min,max] = parts.map(s => Number(s.replaceAll(',', '')))
+    if (value < min || value > max) return
+    rolls.push({value,min,max})
+  }
+  if (rolls.length * 3 === values.length) return rolls
+}
+
+function copiedHeader(kind:string, text:string):ModifierHeader {
+  const header:ModifierHeader = {kind:kind.toLowerCase(),text}
+  const tier = text.match(/^\{\s*(?:Prefix|Suffix) Modifier(?: "[^"]+")? \(Tier: ([1-9]\d?)\)(?:\s+—\s+[^(){}]+)?\s*\}$/i)
+  if (tier) header.tier = Number(tier[1])
+  return header
+}
 
 function modifierLine(text: string, header?: ModifierHeader): ModifierLine | undefined {
   const tag = text.match(/\((implicit|explicit|rune|enchant|fractured|crafted|scourge|desecrated|sanctified)\)$/i)
@@ -14,7 +36,8 @@ function modifierLine(text: string, header?: ModifierHeader): ModifierLine | und
     values.push(value)
   }
   const kind = tag?.[1].toLowerCase() ?? header?.kind ?? 'unclassified'
-  return { kind, text, values, header }
+  const rolls = copiedRolls(text,values)
+  return { kind, text, values, header, ...(rolls && {rolls}) }
 }
 
 function stackSize(text: string): Item['stack'] {
@@ -74,7 +97,7 @@ function addBlock(item: Item, lines: string[], repeated: ReadonlySet<string>) {
     if (text.startsWith('{')) {
       endHeader()
       const meta = text.match(/^\{\s*(Prefix|Suffix|Implicit|Rune|Enchant) Modifier\b.*\}$/i)
-      if (meta) header = { kind: meta[1].toLowerCase(), text }
+      if (meta) header = copiedHeader(meta[1],text)
       else item.unknown.push(text)
     } else if (/^[A-Za-z][^:]*:/.test(text)) {
       endHeader()

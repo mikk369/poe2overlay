@@ -1,0 +1,17 @@
+Item Class: Bows
+Rarity: Rare
+Ember Arc
+Training Bow
+--------
+Physical Damage: 40-80
+Elemental Damage: 5-13
+Attacks per Second: 1.50
+--------
+Item Level: 76
+--------
+{ Prefix Modifier "Spark" (Tier: 3) }
+Adds 5(2-6) to 13(10-15) Fire Damage
+{ Prefix Modifier "Seeker" (Tier: 2) }
++110(90-110) to Accuracy Rating
+{ Suffix Modifier "of Wind" (Tier: 1) }
+14(12-16)% increased Attack Speed

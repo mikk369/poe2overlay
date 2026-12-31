@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parseItem } from '../packages/item-parser/index.ts'
-import { inspectPlan, slots } from '../packages/crafting-engine/index.ts'
+import { inspectPlan, possibleSplits, slots } from '../packages/crafting-engine/index.ts'
 import { comparison, materialCost, settlement } from '../packages/crafting-engine/economics.ts'
 
 const fixture = name => parseItem(readFileSync(new URL('../fixtures/items/'+name+'.txt',import.meta.url),'utf8'))
@@ -48,6 +48,27 @@ test('each advanced header counts once and implicit lines take no slots', () => 
   assert.deepEqual(inspect(rare).open,{free:1,prefixes:[0,0],suffixes:[1,1]})
   assert.equal(inspect(rare,[exalt]).open.free,0)
   assert.ok(inspectPlan(rare,[exalt,exalt]).error)
+})
+
+test('hypothetical splits respect both slot limits and replay without mutating earlier steps', () => {
+  const options = (item,steps,material) => {
+    const {stage,choices} = inspectPlan(item,steps)
+    return possibleSplits(stage,choices.find(r=>r.material===material.material))
+  }
+  assert.deepEqual(options(normal,[],alchemy),[1,2,3])
+  assert.deepEqual(options(magic,[],augment),[0])
+  assert.deepEqual(options(rare,[],exalt),[0])
+  const first = {...alchemy,addedPrefixes:3}
+  assert.deepEqual(inspect(normal,[first]).open,{free:2,prefixes:[0,0],suffixes:[2,2]})
+  assert.deepEqual(options(normal,[first],exalt),[0])
+  assert.deepEqual(inspect(normal,[alchemy,{...exalt,addedPrefixes:1}]).open,
+    {free:1,prefixes:[0,1],suffixes:[0,1]})
+  assert.equal(inspect(rare,[{...exalt,addedPrefixes:0}]).open.free,0)
+  for (const addedPrefixes of [1,-1,0.5,NaN,null,'0',2])
+    assert.match(inspectPlan(rare,[{...exalt,addedPrefixes}]).error,/split/)
+  const plain = parseItem(magic.raw.replace(/\{ Prefix Modifier .*\}/,''))
+  assert.deepEqual(options(plain,[],regal),[])
+  assert.match(inspectPlan(plain,[{...regal,addedPrefixes:1}]).error,/split/)
 })
 
 test('ambiguous modifiers never open slots or permit slot-dependent steps', () => {

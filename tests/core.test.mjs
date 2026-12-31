@@ -76,6 +76,24 @@ test('advanced headers stay with their lines and ranges keep the signs of both b
   assert.deepEqual(item.modifiers.map(m => m.values), [[4,3,5,12,10,15], [1250], [-1.5,-2.5,-1], [8]])
 })
 
+test('only explicit tiers and complete in-range roll triples get annotations', () => {
+  const [fire,accuracy,cold] = parseItem(fixture('advanced')).modifiers
+  assert.equal(fire.header.tier,3)
+  assert.equal(cold.header.tier,undefined)
+  assert.deepEqual(fire.rolls,[{value:4,min:3,max:5},{value:12,min:10,max:15}])
+  assert.deepEqual(cold.rolls,[{value:-1.5,min:-2.5,max:-1}])
+  assert.equal(accuracy.rolls,undefined)
+  const raw = fixture('mod-check')
+  const item = parseItem(raw)
+  assert.deepEqual(item.modifiers.map(l=>l.header.tier),[3,2,1])
+  for (const bad of ['(Tier: ?)', '(Tier: 1) (Tier: 2)', '(Tier: 0)', '(Tier: 1.5)'])
+    assert.equal(parseItem(raw.replace('(Tier: 3)',bad)).modifiers[0].header.tier,undefined)
+  for (const bad of ['5(6-8)','5(7-2)','5(2-4)','5(2-6','5','5(2-6)(1-9)','5(2-6) to 7'])
+    assert.equal(parseItem(raw.replace('5(2-6)',bad)).modifiers[0].rolls,undefined)
+  const fixed = parseItem(raw.replace('110(90-110)','1,010(1,010-1,010)')).modifiers[1]
+  assert.deepEqual(fixed.rolls,[{value:1010,min:1010,max:1010}])
+})
+
 test('empty headers and tagged unknown fields require review and end the previous annotation', () => {
   const item = parseItem([
     'Rarity: Magic', 'Fine Bow', '--------', '{ Prefix Modifier }', '{ Suffix Modifier }',

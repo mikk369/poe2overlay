@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { inspectPlan, slots } from '../../../../packages/crafting-engine'
-import type { Rule, Step } from '../../../../packages/crafting-engine'
+import { inspectPlan, possibleSplits, rules, slots } from '../../../../packages/crafting-engine'
+import type { Rule, Stage, Step } from '../../../../packages/crafting-engine'
 import { comparison, materialCost, settlement, validAmount } from '../../../../packages/crafting-engine/economics'
 import type { Path } from '../../../../packages/crafting-engine/economics'
 import type { Item } from '../../../../packages/item-model'
 import { units } from '../../../../packages/market-providers'
 import { MaterialPrices } from './craft-prices'
+import { Modifiers } from './modifiers'
 
 type Props = { item:Item, connected:boolean }
 type PathId = 'A' | 'B'
@@ -23,23 +24,39 @@ function Amount({label,name,text,write,positive=false}:{
   </label>
 }
 
-function AddStep({choices,unit,enabled,add}:{
-  choices:Rule[],unit:string,enabled:boolean,add:(step:Step)=>void
+function splitLabel(prefixes:number, added:number) {
+  const suffixes = added-prefixes
+  if (added === 1) return prefixes ? 'Prefix' : 'Suffix'
+  return prefixes + (prefixes === 1 ? ' prefix' : ' prefixes') + ' + ' +
+    suffixes + (suffixes === 1 ? ' suffix' : ' suffixes')
+}
+
+function AddStep({stage,choices,unit,enabled,add}:{
+  stage:Stage,choices:Rule[],unit:string,enabled:boolean,add:(step:Step)=>void
 }) {
   const [material, choose] = useState<string>(choices[0].material)
   const [cost, price] = useState('')
+  const [split, setSplit] = useState('')
   const rule = choices.find(r => r.material === material) ?? choices[0]
+  const possible = possibleSplits(stage,rule)
   const amount = materialCost(cost)
   return <>
     <label>Next material
-      <select name="material" value={rule.material} onChange={e => {choose(e.target.value); price('')}}>
+      <select name="material" value={rule.material} onChange={e => {choose(e.target.value); price(''); setSplit('')}}>
         {choices.map(r => <option key={r.material}>{r.material}</option>)}
       </select>
     </label>
     {rule.from} → {rule.to} · {rule.added} unknown {rule.added === 1 ? 'modifier' : 'modifiers'}
+    {possible.length > 0 && <label>Added slots · hypothetical outcome
+      <select name="split" value={split} onChange={e => setSplit(e.target.value)}>
+        <option value="">All possible splits</option>
+        {possible.map(n => <option value={n} key={n}>{splitLabel(n,rule.added)}</option>)}
+      </select>
+    </label>}
     <Amount label={'Cost in ' + unit} name="cost" text={cost} write={price} positive/>
     <button className="primary" disabled={!enabled || amount === undefined}
-      onClick={() => amount !== undefined && add({material:rule.material,to:rule.to,cost:amount})}>Simulate step</button>
+      onClick={() => amount !== undefined && add({material:rule.material,to:rule.to,cost:amount,
+        addedPrefixes:split === '' ? undefined : Number(split)})}>Simulate step</button>
   </>
 }
 
@@ -57,11 +74,13 @@ function Stages({item,path,unit,enabled,change}:{
   const open = slots(stage)
   return <>
     <h2>{steps.length ? 'Simulated' : 'Starting'} · {stage.rarity}</h2>
-    {steps.map((step,i) => <div key={i}>{i+1}. {step.material} · {step.cost} {unit}</div>)}
+    {steps.map((step,i) => <div key={i}>{i+1}. {step.material} · {step.cost} {unit}
+      {step.addedPrefixes !== undefined && <span className="split"> · {splitLabel(step.addedPrefixes,rules.find(r => r.material === step.material)!.added)}</span>}
+    </div>)}
     {open && <p>{open.free} open · Prefix slots {interval(open.prefixes)} · Suffix slots {interval(open.suffixes)}</p>}
     {!stage.affixes && <p>Affix count unknown. Slot-dependent steps require complete prefix and suffix headers.</p>}
     {choices.length > 0
-      ? <AddStep key={steps.length + unit} choices={choices} unit={unit} enabled={enabled}
+      ? <AddStep key={steps.length + unit} stage={stage} choices={choices} unit={unit} enabled={enabled}
           add={step => change([...steps,step])}/>
       : <p>No further supported steps.</p>}
     {!!steps.length && <div className="row plan-actions">
@@ -161,10 +180,7 @@ export function Craft({item,connected}:Props) {
     <p>Standard equipment only. Verify your patch. No predicted rolls or changes in game.</p>
     {item.modifiers.length > 0 && <details>
       <summary>Copied modifier evidence</summary>
-      {item.modifiers.map((m,i) => <div key={i} className="mod">
-        {m.header && item.modifiers[i-1]?.header !== m.header && <div className="mod-header">{m.header.text}</div>}
-        {!m.header && <small>{m.kind}</small>}{m.text}
-      </div>)}
+      <Modifiers lines={item.modifiers}/>
     </details>}
     {'error' in initial ? <p>Simulation unavailable. {initial.error}</p> :
       <Planner key={revision} item={item} connected={connected} reset={() => reset(n=>n+1)}/>}

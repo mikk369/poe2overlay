@@ -47,7 +47,9 @@ npm.cmd run dev
 
 Ready to try a real item? Follow [Inspect an item](#inspect-an-item).
 
-To check advanced modifiers, paste the [synthetic bow](fixtures/items/advanced.txt). In **Item**, the Cinders prefix covers both fire damage and accuracy. The Winter suffix and rune appear separately. The inspector shows the copied header verbatim. It does not validate tiers or decide which numbers are actual rolls.
+Select **Try mod check** to inspect [Ember Arc](fixtures/items/mod-check.txt) offline. Look for 90 physical DPS, 13.5 elemental DPS, one open prefix and two open suffixes. Switch to Craft to try adding a prefix or suffix. Both examples are synthetic and skip market queries.
+
+**Reading modifiers** — Item and Craft show a tier badge only for an explicit English tier in a recognized prefix or suffix header. A bar shows where a value falls between its printed bounds. For example, `4(3-5)` is halfway up that range. Separate values get separate bars. A fixed value has no percentage. These are positions within copied ranges. They say nothing about the best possible tier, which direction is better or how often a roll occurs. Plain copies may lack this detail. Paste the [advanced bow](fixtures/items/advanced.txt) to check a multi-line prefix, negative range and rune. Verify the retained text against your item.
 
 ## Development
 
@@ -70,7 +72,7 @@ The parser, capture and shortcut tests also run without dependencies via `node -
 For the full parser, worksheet and craft simulator, use the clipboard or paste. For a quick price check without copying, use [hover mode](#hover-checks-and-rare-asking-prices).
 
 1. Open the game in windowed or borderless mode. Hover an item and press Ctrl+C yourself.
-2. Press **Ctrl+Shift+I** to go straight to Price or use **Inspect clipboard** in the panel or tray to open Item. This global shortcut works outside the game too. Each request reads text once. Opening the panel alone does not read anything.
+2. Press **Ctrl+Shift+I** to open Price by default. Under **Hotkey**, choose **Item** or **Craft** as the shortcut destination for this session. **Inspect clipboard** in the panel or tray always opens Item. This global shortcut works outside the game too. Each request reads text once. Opening the panel alone does not read anything.
 3. Alternatively choose **Paste text**, paste manually and select **Inspect text**. **Cancel** discards your draft. An oversized paste clears the field so a partial item cannot be inspected. Use **Original text** to check uncertain results.
 4. Drag the title bar or resize the panel. **Hotkey** changes the global shortcut. A conflict keeps the previous working shortcut. Esc while focused or the close button hides the panel. Click the tray icon to reopen. **Clear** removes the displayed item. Quit via the tray.
 
@@ -83,8 +85,10 @@ The shortcut in shortcut.txt and explicitly recorded sales in sales.json are sav
 1. In **Hotkey**, choose **Enable hover check**. The default is **Ctrl+Alt+D**. If another program owns it, choose a different letter. The clipboard shortcut stays separate.
 2. Choose **Load POE2FUN league** and check the published league. Only select **Enable checks** if it matches your game. If the snapshot is 60–119 minutes old, choose **Check for newer data** or explicitly **Enable historical checks** for that batch. Historical asking prices may be out of date. If the league differs, use the manual worksheet. This personal, non-commercial integration works in the packaged beta without a separate backend.
 3. Choose **Hide for game** or press Esc with killroy focused. Click inside windowed or borderless PoE2, hover one item and press the hover shortcut once. Keep the pointer over the item and the game active until the panel returns. If the panel is still visible, killroy hides it before the check. Verify the base, state and rolls against **Hover text**. If recognition is ambiguous, select a supported base or use Ctrl+C and the clipboard shortcut.
-4. The table shows recent **asking prices** for rares of that base, even if the hovered item has another rarity. Inspect a row to compare modifiers. Tick lines to require them and filter corruption separately. **Ignore roll values** explicitly widens the comparison to matching wording. Other properties may differ. The app cannot determine sale probability.
+4. The table shows recent **asking prices** for rares of that base, even if the hovered item has another rarity. Inspect a row to compare modifiers. Tick lines to require them and filter corruption separately. Sort by shared lines or price. Widen the panel to 720 pixels to put filters beside results. Other properties may differ. The app cannot determine sale probability.
 5. **Stop POE2FUN checks** turns off automatic rare queries. **Clear** drops the displayed import and both market selections. Disable hover under **Hotkey** to release that shortcut. Hover and market choices reset on restart or renderer recovery.
+
+**Adjusting matches** — Selected lines start exact. For a single leading roll with more than one observed value, move its slider to require a minimum from the item or sample. Signs, percent markers and special tags must still match. Choose **Exact** to reset a slider. **Ignore roll values** accepts any rolls with the same wording once all minimums are reset. For clipboard or paste, **Compare without printed bounds** drops recognized range annotations from the comparison, keeps the displayed values and clears modifier selections. These filters operate locally on the existing sample.
 
 **Troubleshooting hover** — Esc only hides a focused inspector. It never requests a check. If another window has focus, click inside the game before retrying. If Windows reports the pointer outside PoE2, keep it on the game display until the panel returns. A focus change during capture discards the result. Dismissing a reopened inspector also discards any pending result.
 
@@ -176,6 +180,8 @@ Try the [Normal boots](fixtures/items/normal.txt), [Magic boots](fixtures/items/
 
 Enter up to nine whole digits and five decimal places. Use zero for an explicit total loss or a known zero acquisition cost. Blank values remain unknown. Calculations use integer increments of 0.00001.
 
+**Added slots** — Leave **All possible splits** selected for a range, or try a hypothetical outcome that fits the remaining slots. For example, choosing three prefixes and one suffix for Alchemy leaves two suffix slots. The choice describes a scenario and cannot force a particular result in game. Undo restores the previous possibilities. Unknown starting counts disable this choice.
+
 Rules v2 cover a subset of [currency effects](https://poe2db.tw/us/Rarity) and [standard affix limits](https://poe2db.tw/us/Item_Rarity), reviewed December 27, 2026.
 
 | Starting rarity | Material | Result in this simulator |
@@ -190,10 +196,10 @@ Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets
 
 ## Milestone status
 
-- **M1** Offline item inspection, grouped advanced modifiers, tray and shortcuts. Choose Try example item for fictional prices.
+- **M1** Offline item inspection, grouped modifiers, copied tiers and roll positions, weapon DPS, tray and shortcuts. Choose Try example item for fictional prices.
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
-- **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. Optional POE2FUN rare asks and local build clues. The client retrieved 32 Withered Wand asks in Conquerors of Wraeclast on December 29, 2026. No saved worksheets. In-game matching and calibration against real sales remain unverified.
-- **M4** Five currency actions, affix slot ranges, two craft paths, optional material quotes and manual sale scenarios. Patch eligibility and sale values require player verification.
+- **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. Optional POE2FUN rare asks with local minimum sliders, sorting and build clues. The client retrieved 32 Withered Wand asks in Conquerors of Wraeclast on December 29, 2026. No saved worksheets. In-game matching and calibration against real sales remain unverified.
+- **M4** Five currency actions, affix slot ranges and hypothetical splits, two craft paths, optional material quotes and manual sale scenarios. No full modifier pool or spawn weights. Patch eligibility and sale values require player verification.
 - **M5** Local Windows beta, optional per-user installation, verified packaging, display fitting, crash recovery, diagnostics and resource profiling. Signing and the physical Windows and in-game checks below remain open.
 
 See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
