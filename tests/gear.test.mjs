@@ -41,7 +41,7 @@ test('league, batch, age, category, band and exact base must agree',()=>{
 test('a delayed league loads, but historical results need separate consent and expire even when cached',async()=>{
   let time = now+70*60000
   const log = []
-  const client = gearClient(gear.fixture(now,log),()=>time)
+  const client = gearClient('1.0.0',gear.fixture(now,log),()=>time)
   assert.deepEqual((await client.league()).data,catalog)
   for (const mode of [undefined,'current','expired',true,1,null,{}])
     assert.ok((await client.asks(17,0,mode)).error)
@@ -60,7 +60,7 @@ test('a delayed batch can be refreshed and a new batch needs current mode', asyn
   const log = []
   const delayed = gear.fixture(now,log)
   const current = gear.fixture(time+60000,log)
-  const client = gearClient((...args)=>(time===now+3600000 ? delayed : current)(...args),()=>time)
+  const client = gearClient('1.0.0',(...args)=>(time===now+3600000 ? delayed : current)(...args),()=>time)
   assert.equal((await client.league()).data.observed,now)
   assert.ok((await client.asks(17,0)).error)
   time += 60000
@@ -72,7 +72,7 @@ test('a delayed batch can be refreshed and a new batch needs current mode', asyn
 test('an in-flight listing cannot cross the current cutoff or silently switch mode',async()=>{
   let time = now+3599999
   const request = gear.fixture(now,[])
-  const client = gearClient(async (url,options)=>{
+  const client = gearClient('1.0.0',async (url,options)=>{
     if (JSON.parse(options.body).params.name === 'gear_listings') time++
     return request(url,options)
   },()=>time)
@@ -87,7 +87,7 @@ test('provider errors identify the cause without displaying untrusted details',a
     [async()=>new Response('private',{status:503}), /HTTP 503/],
     [async()=>Response.json({error:'private'}), /response format/]
   ]) {
-    const result = await gearClient(request,()=>now).league()
+    const result = await gearClient('1.0.0',request,()=>now).league()
     assert.match(result.error,message)
     assert.doesNotMatch(result.error,/private/)
   }
@@ -132,7 +132,11 @@ test('a roll floor only relaxes its own single-value line and keeps annotations 
 test('MCP receives only provider catalog keys and fixed bands, caches a batch and rejects stale lookups',async()=>{
   let clock = now
   const log = []
-  const g = gearClient(gear.fixture(now,log),()=>clock)
+  const fixture = gear.fixture(now,log)
+  const g = gearClient('1.2.3',async (url,options)=>{
+    assert.equal(options.headers['User-Agent'],'killroy/1.2.3')
+    return fixture(url,options)
+  },()=>clock)
   assert.ok((await g.asks(17,0)).error)
   assert.equal(log.length,0)
   const request = g.league()
@@ -145,6 +149,7 @@ test('MCP receives only provider catalog keys and fixed bands, caches a batch an
   assert.ok((await g.asks(17,1)).error)
   assert.equal(log.length,4)
   assert.ok(log.every(e=>e.url==='https://poe2fun.com/api/mcp'))
+  assert.deepEqual(log[0].params.clientInfo,{name:'killroy',version:'1.2.3'})
   assert.deepEqual(log.at(-1).params,{name:'gear_listings',arguments:{
     category:'Wand',base:gear.base,batchId:17,bands:gear.bands,limit:5,detail:'compact'}})
   clock += 3600000
@@ -154,7 +159,7 @@ test('MCP receives only provider catalog keys and fixed bands, caches a batch an
 
 test('Retry-After blocks further calls with no automatic retry',async()=>{
   let calls = 0, clock = now
-  const g = gearClient(async()=>{calls++;return new Response(null,{status:429,headers:{'retry-after':'650'}})},()=>clock)
+  const g = gearClient('1.0.0',async()=>{calls++;return new Response(null,{status:429,headers:{'retry-after':'650'}})},()=>clock)
   assert.match((await g.league()).error,/HTTP 429/)
   clock += 600000
   assert.match((await g.league()).error,/paused/)

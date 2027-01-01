@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { build } from 'vite'
-import { inventory, manifest } from './windows-beta.mjs'
+import { inventory, manifest, release, source } from './windows-release.mjs'
 
 const {name,version,main} = JSON.parse(readFileSync('package.json','utf8'))
 const electronVersion = JSON.parse(readFileSync('node_modules/electron/package.json','utf8')).version
@@ -19,7 +19,8 @@ try {
     build:{outDir:resolve(dir,'dist/ui'),emptyOutDir:false}})
   writeFileSync(join(dir,'package.json'), JSON.stringify({name,version,main},null,2)+'\n')
   const [output] = await packager({dir, name, platform:'win32', arch:'x64', electronVersion,
-    out:'.cache/beta', overwrite:true, asar:true, prune:false})
+    out:release, overwrite:true, asar:true, prune:false})
+  assert.equal(resolve(output),source)
   const exe = join(output,'killroy.exe')
   const options = {
     [fuse.RunAsNode]: false,

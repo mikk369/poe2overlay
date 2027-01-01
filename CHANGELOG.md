@@ -1,6 +1,12 @@
 # killroy changelog
 
-## Unreleased
+## 1.0.0 — January 1, 2027
+
+### Windows app
+
+- Moved the portable Windows x64 app and checksum manifest to the `release` folder. Optional POE2FUN requests now use the same app version as diagnostics.
+- The per-user installer now maintains one **killroy** Start menu shortcut. It verifies the selected build and preserves older builds, hotkey settings and sales.
+- The app remains unsigned. Physical Windows and in-game checks are still pending.
 
 ### Item checks, craft outcomes and rare comparisons
 

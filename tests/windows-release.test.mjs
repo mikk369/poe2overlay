@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { install, inventory, verify } from '../windows-beta.mjs'
+import { install, inventory, verify } from '../windows-release.mjs'
 
 test('verification detects changes, extra and missing files before installing', t => {
   const dir = mkdtempSync(join(tmpdir(),'killroy-inventory-'))

@@ -153,7 +153,7 @@ else app.whenReady().then(async () => {
     return economy.overview(league, category)
   })
   const sales = journal(join(app.getPath('userData'), 'sales.json'))
-  const gear = gearClient()
+  const gear = gearClient(app.getVersion())
   ipcMain.handle('hover', (event,key:unknown) => {
     if (!trusted(event) || (key !== null && !validKey(key))) throw Error('Invalid request')
     return setHover(key)

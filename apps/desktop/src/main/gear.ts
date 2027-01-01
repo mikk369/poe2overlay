@@ -7,7 +7,7 @@ class ProviderError extends Error {}
 
 // POE2FUN's public, stateless Streamable HTTP service. Never accept a tool, URL,
 // provider payload or arbitrary item text from the renderer.
-export function gearClient(request = fetch, clock = Date.now) {
+export function gearClient(version:string, request = fetch, clock = Date.now) {
   let catalog:GearCatalog | undefined
   let refreshAfter = 0
   const cache = new Map<number,Listings>()
@@ -21,7 +21,7 @@ export function gearClient(request = fetch, clock = Date.now) {
     const response = await request('https://poe2fun.com/api/mcp',{
       method:'POST', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(12000),
       headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',
-        'MCP-Protocol-Version':'2025-06-18','User-Agent':'killroy-private-beta/0.1'},
+        'MCP-Protocol-Version':'2025-06-18','User-Agent':'killroy/'+version},
       body:JSON.stringify({jsonrpc:'2.0',id,method,params})
     }).catch((error:unknown) => {
       throw new ProviderError(error instanceof Error && error.name === 'TimeoutError'
@@ -51,7 +51,7 @@ export function gearClient(request = fetch, clock = Date.now) {
   async function call(name:'gear_catalog'|'gear_listings', args:object) {
     if (!initialized) {
       const hello = await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},
-        clientInfo:{name:'killroy-private-beta',version:'0.1.0'}})
+        clientInfo:{name:'killroy',version}})
       if (hello.protocolVersion !== '2025-06-18' || !record(hello.capabilities) || !hello.capabilities.tools) throw Error()
       if (clock() < next) throw Error()
       await rpc('notifications/initialized',{})

@@ -4,9 +4,9 @@ import { closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, openSync, re
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const beta = resolve('.cache/beta')
-const source = join(beta,'killroy-win32-x64')
-export const manifest = join(beta,'killroy-files.json')
+export const release = resolve('release')
+export const source = join(release,'killroy-win32-x64')
+export const manifest = join(release,'killroy-files.json')
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function inventory(root) {
@@ -38,7 +38,7 @@ export function verify(root,expected) {
     if (!Object.hasOwn(expected,file) || actual[file] !== expected[file])
       throw Error('Package contents differ: '+file)
   }
-  if (!actual['killroy.exe'] || !actual[join('resources','app.asar')]) throw Error('Incomplete beta')
+  if (!actual['killroy.exe'] || !actual[join('resources','app.asar')]) throw Error('Incomplete Windows package')
   return actual
 }
 
@@ -46,14 +46,16 @@ export function install(root,expected,programs,menu) {
   const files = verify(root,expected)
   const id = sha256(JSON.stringify(files)).slice(0,12)
   const target = join(programs,'killroy',id)
-  const shortcut = join(menu,'killroy beta '+id+'.lnk')
-  if (existsSync(target) || existsSync(shortcut)) throw Error('This build already exists. Check '+target)
-  mkdirSync(dirname(target),{recursive:true})
-  mkdirSync(target)
-  for (const file of Object.keys(files)) {
-    const dest = join(target,file)
-    mkdirSync(dirname(dest),{recursive:true})
-    copyFileSync(join(root,file),dest)
+  const shortcut = join(menu,'killroy.lnk')
+  // Reuse a verified build on reinstall or rollback. Never overwrite installed files.
+  if (!existsSync(target)) {
+    mkdirSync(dirname(target),{recursive:true})
+    mkdirSync(target)
+    for (const file of Object.keys(files)) {
+      const dest = join(target,file)
+      mkdirSync(dirname(dest),{recursive:true})
+      copyFileSync(join(root,file),dest)
+    }
   }
   verify(target,expected)
   mkdirSync(menu,{recursive:true})
@@ -61,11 +63,32 @@ export function install(root,expected,programs,menu) {
   execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`
     $ErrorActionPreference = 'Stop'
     $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut($env:KILLROY_LINK)
-    $link.TargetPath = $env:KILLROY_EXE
-    $link.WorkingDirectory = Split-Path -LiteralPath $env:KILLROY_EXE
-    $link.Save()
-    if ($shell.CreateShortcut($env:KILLROY_LINK).TargetPath -ne $env:KILLROY_EXE) { throw 'Shortcut verification failed' }
+    $path = $env:KILLROY_LINK
+    $exe = $env:KILLROY_EXE
+    $folder = Split-Path -LiteralPath $exe
+    $replace = Test-Path -LiteralPath $path
+    if ($replace) {
+      $old = $shell.CreateShortcut($path)
+      $previous = Split-Path -LiteralPath $old.TargetPath
+      if ($old.Description -ne 'killroy item inspector' -or
+          (Split-Path -LiteralPath $previous) -ne (Split-Path -LiteralPath $folder) -or
+          [IO.Path]::GetFileName($previous) -notmatch '^[a-f0-9]{12}$' -or
+          [IO.Path]::GetFileName($old.TargetPath) -ne 'killroy.exe') {
+        throw 'An unrelated killroy shortcut already exists'
+      }
+    }
+    $pending = Join-Path (Split-Path -LiteralPath $path) ([guid]::NewGuid().ToString() + '.lnk')
+    try {
+      $link = $shell.CreateShortcut($pending)
+      $link.TargetPath = $exe
+      $link.WorkingDirectory = $folder
+      $link.Description = 'killroy item inspector'
+      $link.Save()
+      if ($shell.CreateShortcut($pending).TargetPath -ne $exe) { throw 'Shortcut verification failed' }
+      # Windows PowerShell converts $null to an empty (invalid) backup path.
+      if ($replace) { [IO.File]::Replace($pending,$path,[NullString]::Value) }
+      else { [IO.File]::Move($pending,$path) }
+    } finally { [IO.File]::Delete($pending) }
   `],{env:{...process.env,KILLROY_LINK:shortcut,KILLROY_EXE:exe}})
   return {exe,shortcut}
 }

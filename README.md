@@ -2,9 +2,9 @@
 
 Independent Windows 10/11 desktop companion. Inspect English items offline or enable [hover checks and rare asking prices](#hover-checks-and-rare-asking-prices). [Currency and unique aggregates](#optional-poeninja-aggregates) use a separate backend. No affiliation with Grinding Gear Games.
 
-## Windows x64 private beta
+## Windows x64 app
 
-**To test the local build**, open `.cache\beta\killroy-win32-x64\killroy.exe` and follow [Inspect an item](#inspect-an-item). Keep the folder together. This private beta is unsigned and has no telemetry or update service. Quit from the tray before rebuilding or switching versions.
+**Open killroy** from the Windows Start menu after installation. For portable use, run `release\killroy-win32-x64\killroy.exe` and keep its folder together. Follow [Inspect an item](#inspect-an-item). This local build is unsigned and has no telemetry or automatic updates. Quit from the tray before rebuilding or switching versions.
 
 For a fresh build from a trusted checkout on Windows x64, use Node.js 22.14+ and run these commands from the project folder.
 
@@ -15,13 +15,13 @@ npm.cmd run verify:win
 npm.cmd run test:win
 ```
 
-Packaging compiles into an empty staging directory, checks the [Electron archive integrity settings](https://www.electronjs.org/docs/latest/tutorial/asar-integrity), compares the packaged app with the staged files and records SHA-256 checksums in `.cache\beta\killroy-files.json`. Verification detects file changes relative to this local manifest. A publisher signature is still required for distribution. The Windows test installs into temporary folders, verifies its shortcut, checks overwrite protection and opens the packaged inspector with a temporary profile. It closes the test process and removes the test folders.
+Packaging compiles into an empty staging directory, checks the [Electron archive integrity settings](https://www.electronjs.org/docs/latest/tutorial/asar-integrity), compares the packaged app with the staged files and records SHA-256 checksums in `release\killroy-files.json`. Verification detects file changes relative to this local manifest. A publisher signature is still required for distribution. The Windows test installs into temporary folders, verifies a shortcut update, checks overwrite protection and opens the packaged inspector with a temporary profile. It closes the test process and removes the test folders.
 
-**Optional per-user install** — After packaging, run `npm.cmd run install:win` in the checkout. This copies the checked build into `%LOCALAPPDATA%\Programs\killroy\<build ID>`, verifies the copy and adds a **killroy beta** Start menu shortcut with the same ID. It requires Windows PowerShell and Windows Script Host. A different build installs alongside the old one. Quit the active app before opening a previous build. All versions share the same user profile.
+**Install or update for your Windows account** — After packaging, run `npm.cmd run install:win` in the checkout. This copies the checked build into `%LOCALAPPDATA%\Programs\killroy\<build ID>`, verifies the copy and creates or updates the **killroy** Start menu shortcut. It requires Windows PowerShell and Windows Script Host. Existing builds stay in place. Reinstalling the same build verifies its files before reusing it. To switch back, quit the active app and open the previous build's `killroy.exe`. All versions share the same user profile.
 
 **Diagnostics and recovery** — The tray shows runtime and rules versions, display scale, available area in device-independent pixels, app process memory, economy mode, shortcut and recovery status. It does not collect clipboard text. On monitor changes, moves and restore, the panel fits to the work area. After a renderer failure the app tries one clean reload per session. Unsaved imports and worksheets are lost. A hidden panel stays hidden. A failed reload or second failure displays a restart message and exits.
 
-**Uninstall** — Quit from the tray and remove the generated folder or the installed build folder and matching Start menu shortcut. For a full reset, back up wanted sales, then remove `%APPDATA%\killroy`. An old facet-inspector shortcut can still be imported if its original file remains. User records are local unencrypted JSON.
+**Uninstall** — Quit from the tray and remove the portable folder or the installed build folders and the **killroy** Start menu shortcut. For a full reset, back up wanted sales, then remove `%APPDATA%\killroy`. An old facet-inspector shortcut can still be imported if its original file remains. User records are local unencrypted JSON.
 
 ## Quick start on Windows
 
@@ -83,7 +83,7 @@ The shortcut in shortcut.txt and explicitly recorded sales in sales.json are sav
 ## Hover checks and rare asking prices
 
 1. In **Hotkey**, choose **Enable hover check**. The default is **Ctrl+Alt+D**. If another program owns it, choose a different letter. The clipboard shortcut stays separate.
-2. Choose **Load POE2FUN league** and check the published league. Only select **Enable checks** if it matches your game. If the snapshot is 60–119 minutes old, choose **Check for newer data** or explicitly **Enable historical checks** for that batch. Historical asking prices may be out of date. If the league differs, use the manual worksheet. This personal, non-commercial integration works in the packaged beta without a separate backend.
+2. Choose **Load POE2FUN league** and check the published league. Only select **Enable checks** if it matches your game. If the snapshot is 60–119 minutes old, choose **Check for newer data** or explicitly **Enable historical checks** for that batch. Historical asking prices may be out of date. If the league differs, use the manual worksheet. This personal, non-commercial integration works in the packaged app without a separate backend.
 3. Choose **Hide for game** or press Esc with killroy focused. Click inside windowed or borderless PoE2, hover one item and press the hover shortcut once. Keep the pointer over the item and the game active until the panel returns. If the panel is still visible, killroy hides it before the check. Verify the base, state and rolls against **Hover text**. If recognition is ambiguous, select a supported base or use Ctrl+C and the clipboard shortcut.
 4. The table shows recent **asking prices** for rares of that base, even if the hovered item has another rarity. Inspect a row to compare modifiers. Tick lines to require them and filter corruption separately. Sort by shared lines or price. Widen the panel to 720 pixels to put filters beside results. Other properties may differ. The app cannot determine sale probability.
 5. **Stop POE2FUN checks** turns off automatic rare queries. **Clear** drops the displayed import and both market selections. Disable hover under **Hotkey** to release that shortcut. Hover and market choices reset on restart or renderer recovery.
@@ -200,7 +200,7 @@ Supported classes are body armours, boots, gloves, helmets, bows, rings, amulets
 - **M2** Optional caching backend and manual snapshots. On December 27, 2026 the backend and desktop client retrieved live leagues, currency and unique accessories and calculated three currency equivalents for a test stack and a ring. Other categories and real in-game clipboard samples remain unverified. No automatic trading.
 - **M3** Manual exact and range comparisons with weapon DPS, defence and modifier filters. Optional POE2FUN rare asks with local minimum sliders, sorting and build clues. The client retrieved 32 Withered Wand asks in Conquerors of Wraeclast on December 29, 2026. No saved worksheets. In-game matching and calibration against real sales remain unverified.
 - **M4** Five currency actions, affix slot ranges and hypothetical splits, two craft paths, optional material quotes and manual sale scenarios. No full modifier pool or spawn weights. Patch eligibility and sale values require player verification.
-- **M5** Local Windows beta, optional per-user installation, verified packaging, display fitting, crash recovery, diagnostics and resource profiling. Signing and the physical Windows and in-game checks below remain open.
+- **M5** Windows 1.0.0 app, optional per-user installation, verified packaging, display fitting, crash recovery, diagnostics and resource profiling. Signing and the physical Windows and in-game checks below remain open.
 
 See [the plan](PoE2_Overlay_Research_and_Development_Plan.md) and [development rules](AGENTS.md).
 
